@@ -1,0 +1,551 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+% The preceding line is only needed to identify funding in the first footnote. If that is unneeded, please comment it out.
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+\begin{document}
+
+\title{CareerForge AI: An Intelligent End-to-End Recruitment Preparation Platform with Zero-Cost Graceful Degradation of Large Language Models}
+
+\author{
+
+% -------- Row 1 --------
+\IEEEauthorblockN{
+\begin{tabular}{c c}
+Rishabh Kothari & Akhilesh Martand \\
+\textit{Dr. Vishwanath Karad} & \textit{Dr. Vishwanath Karad} \\
+\textit{MIT World Peace University (MIT-WPU)} & \textit{MIT World Peace University (MIT-WPU)} \\
+Pune, India & Pune, India \\
+rishabh.kothari@mitwpu.edu.in & akhilesh.martand@mitwpu.edu.in
+\end{tabular}
+}
+
+\vspace{0.5cm}
+
+% -------- Row 2 --------
+\IEEEauthorblockN{
+\begin{tabular}{c c}
+Kashish Sharma & Dr. Prashant Lahane \\
+\textit{Dr. Vishwanath Karad} & \textit{Dr. Vishwanath Karad} \\
+\textit{MIT World Peace University (MIT-WPU)} & \textit{MIT World Peace University (MIT-WPU)} \\
+Pune, India & Pune, India \\
+kashish.sharma@mitwpu.edu.in & prashant.lahane@mitwpu.edu.in
+\end{tabular}
+}
+
+}
+\maketitle
+
+\begin{abstract}
+In today's competitive campus placement and internship ecosystem, students must simultaneously manage resume tailoring, technical interview preparation, project portfolio building, subject revision and career decision-making, often within a limited time frame. Existing tools address these activities separately, none of them is connected to the specific job the student is targeting, and many AI-based tools require paid API access. This study presents CareerForge AI, an in-house, end-to-end recruitment preparation platform that unifies this journey around a job description (JD) supplied by the user. After the student builds a comprehensive profile, a dictionary-based phrase matcher over a taxonomy of 475 skills extracts the required skills from the JD, and these skills drive an ATS-friendly factual resume generator, an adaptive multiple-choice quiz built on a bank of 240 questions on Operating Systems, DBMS, OOPs and Computer Networks, a voice-enabled mock technical interview with automatic answer grading, a day-wise weakness-weighted preparation roadmap, a JD-role fit analysis and personalised project recommendations. Every large language model (LLM) request passes through a schema-validated gateway that caches responses and falls back to deterministic heuristics, so the complete system works without any API key and at zero cost. The deterministic components are evaluated offline. The redesigned interview answer grader reduces the score given to non-answers such as ``I don't know'' from 4.25/10 to 0.00/10 and the score of off-topic answers from 5.06 to 0.84, while complete on-topic answers score 7.41. Across 1,000 simulated planning scenarios, the roadmap respects the daily time budget in 100\% of cases and covers 98\% of required skills. A simulation of 2,000 learners shows that the adaptive quiz rule works for weak and average learners but oscillates for strong learners. All core operations except login respond with a median latency below 17 ms. The study also discusses the main limitation of key-free grading, namely that it cannot judge factual correctness, and how optional free-tier LLMs can close this gap.
+\end{abstract}
+
+\section*{Keywords}
+Placement Preparation, Job Description Analysis, Skill Extraction, Automated Interview Assessment, Adaptive Assessment, Large Language Models, Graceful Degradation
+
+\section{Introduction}
+
+Campus placement is one of the most important stages in the life of an engineering student. In most colleges, the process follows a similar pattern: a company shares a job description, students get a few weeks to prepare, and then they are assessed through an online test on core computer-science subjects such as Operating Systems (OS), Database Management Systems (DBMS), Object-Oriented Programming (OOPs) and Computer Networks (CN), followed by resume screening and a technical interview. Within this limited and often unpredictable time frame, a student has to tailor a resume, prepare for technical interviews, strengthen a project portfolio, revise core subjects and decide whether the role actually suits their interests and career goals.
+
+Even though a large number of preparation resources are available, they are fragmented. Resume builders do not know which skills the target role demands, question banks are generic and not related to the job, and mock-interview tools rarely connect their feedback to a study plan. As a result, students spend time on topics that are not relevant to the role they are applying for, and they do not get a clear picture of where they are weak.
+
+Recent large language models (LLMs) \cite{brown2020} are able to generate interview questions and evaluate free-text answers, and speech recognition models such as Whisper \cite{radford2023} make it possible to answer questions by voice. However, commercial LLM APIs are paid services, and a system that depends completely on one provider stops working as soon as its quota is exhausted. For students, cost and reliability are therefore major barriers.
+
+Another issue is the quality of automatic feedback. During the validation of this project, it was found that the original key-free interview grader gave a score of 4.3 out of 10 even when the student answered ``I don't know''. Such feedback is misleading, because the student believes that they are partially prepared when they are not. Evaluation of a preparation platform must therefore check not only whether the features work, but also whether the scores they produce are meaningful.
+
+In this project, our goal was to address these problems with a single, connected system. CareerForge AI takes one job description as input and uses it to drive every module: resume generation, quiz, mock interview, study roadmap, role-fit analysis and project recommendations. All AI-based features are designed so that they keep working even when no AI model is available, by falling back to deterministic and explainable algorithms. When a free-tier API key is configured, the same features are enhanced by an LLM.
+
+The objectives of the project were to: (i) develop a unified platform that manages the preparation journey from profile creation to interview and revision; (ii) build a JD parsing engine that extracts skills, keywords and responsibilities; (iii) generate a JD-oriented, ATS-friendly resume from the student's profile; (iv) implement a voice-enabled mock technical interview with speech-to-text and automatic answer feedback; (v) provide project recommendation and JD-role fit analysis to identify profile gaps; (vi) generate a day-wise roadmap based on the time remaining and the student's weak areas; (vii) provide adaptive quizzes on OS, DBMS, OOPs and CN customised to the JD; and (viii) integrate all modules through a secure full-stack architecture.
+
+The main contributions of this work are as follows:
+\begin{itemize}
+\item A JD-centred architecture in which one parsed job description drives resume, quiz, interview, roadmap, role-fit and project-recommendation modules.
+\item A schema-validated LLM gateway with response caching and provider fallback, which allows the complete platform to run at zero cost.
+\item A key-free lexical interview answer grader, together with a controlled evaluation against the previous baseline.
+\item A weakness-weighted roadmap scheduler and an adaptive-difficulty quiz, both evaluated through simulation.
+\item A functional and performance evaluation of all API endpoints of the system.
+\end{itemize}
+
+\section{Literature Review}
+
+Several research directions are related to this work, namely skill extraction from job postings, automatic assessment of answers, adaptive testing and personalised study planning.
+
+Skill extraction from job descriptions is commonly performed by matching the text against a curated skill taxonomy. The European ESCO classification \cite{esco} is one of the most widely used taxonomies of skills and occupations. Industrial natural language processing libraries such as spaCy \cite{spacy2} provide efficient phrase matchers that make dictionary-based extraction fast and reliable. These approaches are transparent, but they cannot understand the context in which a skill is mentioned.
+
+For representing and comparing documents, the vector space model \cite{salton1975} represents text as vectors and measures similarity using the cosine of the angle between them. Feature hashing \cite{weinberger2009} reduces the dimensionality of such vectors by hashing tokens into a fixed number of buckets, which removes the need for a stored vocabulary or a trained model.
+
+For automatic assessment of open-ended answers, LLMs have been proposed as automatic judges. Zheng \textit{et al.} \cite{zheng2023} showed that strong LLMs can reach agreement with human preferences comparable to the agreement between humans, but they also reported position bias, verbosity bias and self-enhancement bias. This indicates that LLM-based grading is useful, but it should be validated and constrained.
+
+Computerised adaptive testing \cite{wainer2000} selects the difficulty of the next question based on the performance of the examinee, so that the test remains informative for learners of different ability levels. Research on learning also shows that distributing practice over time improves long-term retention compared to massed practice \cite{cepeda2006}, which motivates spreading preparation over a planned schedule rather than studying everything at the end.
+
+Existing placement-preparation tools usually focus on only one of these activities. Table~\ref{tab:compare_tools} compares the typical categories of tools with the proposed system. Most existing tools are not anchored to a specific job description and either do not provide automatic feedback or require paid model access to provide it.
+
+\begin{table}[h]
+\caption{Comparison of Common Placement-Preparation Tool Categories with the Proposed System}
+\centering
+\resizebox{\columnwidth}{!}{
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+\textbf{Tool Category} & \textbf{JD-Anchored} & \textbf{Auto Feedback} & \textbf{Study Plan} & \textbf{Zero Cost} \\
+\hline
+Resume builders & Partial & No & No & Often \\
+\hline
+Generic question banks & No & Score only & No & Often \\
+\hline
+LLM-based mock interviews & Partial & Yes & No & Rarely \\
+\hline
+\textbf{CareerForge AI (proposed)} & \textbf{Yes} & \textbf{Yes} & \textbf{Yes} & \textbf{Yes} \\
+\hline
+\end{tabular}
+}
+\label{tab:compare_tools}
+\end{table}
+
+As shown in Table~\ref{tab:compare_tools}, there is a gap for a single system that connects all preparation activities to the target job and still works without paid services. This study aims to fill this gap and, in addition, to evaluate the quality of the scores that the system produces.
+
+\section{Methodology}
+
+This work follows a step-by-step pipeline in which the job description is the central input. The complete process includes JD parsing and skill extraction, profile analysis, practice modules, scoring, study planning and evaluation, as shown in Fig.~\ref{fig:pipeline}.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+  node distance=0.32cm,
+  box/.style={draw, rounded corners=2pt, align=center, font=\scriptsize, minimum height=0.55cm, text width=3.0cm, fill=white},
+  small/.style={draw, rounded corners=2pt, align=center, font=\scriptsize, minimum height=0.55cm, text width=1.45cm, fill=white},
+  arr/.style={-{Stealth[length=1.6mm]}, thin}]
+\node[box] (jd) {Job description (text / PDF / DOCX)};
+\node[box, below=of jd] (nlp) {Skill extraction (475-skill taxonomy)};
+\node[box, below=of nlp] (s) {Required-skill set $S$ + student profile};
+\node[small, below=0.45cm of s] (quiz) {Adaptive quiz};
+\node[small, left=0.3cm of quiz] (res) {Resume \& match score};
+\node[small, right=0.3cm of quiz] (iv) {Mock interview grading};
+\node[box, below=1.45cm of s] (w) {Weakness scores $W_s$};
+\node[small, below=0.45cm of w] (fit) {Role-fit score};
+\node[small, left=0.3cm of fit] (rm) {Study roadmap};
+\node[small, right=0.3cm of fit] (pr) {Project ideas};
+\node[box, below=1.45cm of w] (db) {Target-role dashboard};
+\draw[arr] (jd) -- (nlp);
+\draw[arr] (nlp) -- (s);
+\draw[arr] (s) -- (res);
+\draw[arr] (s) -- (quiz);
+\draw[arr] (s) -- (iv);
+\draw[arr] (quiz) -- (w);
+\draw[arr] (iv) -- (w);
+\draw[arr] (w) -- (rm);
+\draw[arr] (w) -- (fit);
+\draw[arr] (w) -- (pr);
+\draw[arr] (rm) -- (db);
+\draw[arr] (fit) -- (db);
+\draw[arr] (pr) -- (db);
+\end{tikzpicture}
+\caption{Proposed JD-centred pipeline: one job description drives every preparation module, and practice results feed back into the study plan.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{System Architecture}
+
+CareerForge AI follows a layered architecture with five layers, shown in Fig.~\ref{fig:arch}:
+\begin{itemize}
+\item \textbf{Client Layer:} a responsive React progressive web application (PWA) for registration, profile building, JD upload, mock interview, roadmap, quiz and dashboard screens.
+\item \textbf{Application/API Layer:} a Node.js/Express REST API with JWT-based authentication, request validation and rate limiting.
+\item \textbf{Core Service Modules:} profile management, JD parser and ATS resume generator, mock interview engine, roadmap and timeline planner, JD-role fit analyser, project recommendation engine, and core CS quiz and revision engine.
+\item \textbf{AI/ML Processing Layer:} a FastAPI skill-extraction service, the schema-validated LLM gateway with deterministic fallbacks, speech-to-text, and hashed-vector matching for role fit.
+\item \textbf{Data Layer:} MongoDB Atlas collections for users, profiles, JDs with embeddings, resumes, quiz attempts, interview sessions, roadmaps and the question bank, together with the LLM response cache.
+\end{itemize}
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[
+  mod/.style={draw, rounded corners=2pt, align=center, font=\scriptsize, minimum height=0.75cm, text width=1.95cm, fill=white},
+  ai/.style={draw, rounded corners=2pt, align=center, font=\scriptsize, minimum height=0.75cm, text width=2.5cm, fill=white},
+  wide/.style={draw, rounded corners=2pt, align=center, font=\scriptsize, minimum height=0.65cm, text width=14.5cm, fill=white},
+  band/.style={draw, dashed, rounded corners=4pt, gray},
+  lbl/.style={font=\scriptsize\bfseries, anchor=north west},
+  arr/.style={-{Stealth[length=1.6mm]}, thin}]
+% bands (y centres: 0, -1.6, -3.2, -4.8, -6.4)
+\foreach \y/\t in {0/Client Layer, -1.6/Application and API Layer, -3.2/Core Service Modules, -4.8/AI and ML Processing Layer, -6.4/Data Layer}{
+  \draw[band] (-8.6,\y-0.55) rectangle (8.6,\y+0.7);
+  \node[lbl] at (-8.55,\y+0.68) {\t};
+}
+\node[wide] (client) at (0,-0.05) {React PWA (Vite, Tailwind CSS, Redux Toolkit): Registration $|$ Profile $|$ JD Upload $|$ Mock Interview $|$ Roadmap $|$ Quiz $|$ Role Fit $|$ Dashboard};
+\node[wide] (api) at (0,-1.65) {REST API Gateway (Node.js + Express): JWT authentication, request validation, rate limiting};
+\node[mod] (m1) at (-7.2,-3.25) {Profile\\Builder};
+\node[mod] (m2) at (-4.8,-3.25) {JD Parser \&\\ATS Resume};
+\node[mod] (m3) at (-2.4,-3.25) {Mock Interview\\Engine};
+\node[mod] (m4) at (0,-3.25) {Roadmap \&\\Timeline Planner};
+\node[mod] (m5) at (2.4,-3.25) {JD-Role Fit\\Analyser};
+\node[mod] (m6) at (4.8,-3.25) {Project\\Recommender};
+\node[mod] (m7) at (7.2,-3.25) {Core CS Quiz \&\\Revision Engine};
+\node[ai] (a1) at (-4.5,-4.85) {Skill Extractor\\(FastAPI, 475 skills)};
+\node[ai] (a2) at (-1.5,-4.85) {Speech-to-Text\\(Web Speech, Whisper)};
+\node[ai] (a3) at (1.5,-4.85) {LLM Gateway\\(Zod, cache, fallbacks)};
+\node[ai] (a4) at (4.5,-4.85) {Hashed-Vector\\Matching (256-d)};
+\node[wide] (data) at (0,-6.45) {MongoDB Atlas: users, profiles, JDs + embeddings, resumes, quiz attempts, interview sessions, roadmaps, question bank, LLM cache};
+\draw[arr] (client) -- node[right, font=\tiny] {HTTPS / REST} (api);
+\foreach \m in {m1,m2,m3,m4,m5,m6,m7} \draw[arr] (api.south -| \m) -- (\m);
+\draw[arr] (m2) -- (a1);
+\draw[arr] (m2.south east) -- (a3.north west);
+\draw[arr] (m3) -- (a2);
+\draw[arr] (m3.south east) -- (a3);
+\draw[arr] (m5) -- (a3);
+\draw[arr] (m5) -- (a4);
+\draw[arr] (m6) -- (a3);
+\draw[arr] (m1) -- (data.north -| m1);
+\draw[arr] (m4) -- (data.north -| m4);
+\draw[arr] (m7) -- (data.north -| m7);
+\draw[arr] (a3) -- (data.north -| a3);
+\draw[arr] (a4) -- (data.north -| a4);
+\end{tikzpicture}
+\caption{Layered architecture of CareerForge AI. LLM providers (Gemini, Groq, Ollama) are optional; without an API key, the gateway's deterministic fallbacks answer every request.}
+\label{fig:arch}
+\end{figure*}
+
+\textbf{Working:} The user first registers and builds a profile. A target JD is uploaded as text, PDF or DOCX and sent to the REST API, where the skill extractor identifies the required skills and the JD is stored with its vector. The same JD context is then passed to the resume, mock interview, quiz, roadmap, role-fit and project recommendation modules. During the mock interview, the spoken answer is converted to text and evaluated to produce structured feedback. Quiz and interview results update the weakness scores, which the roadmap planner uses together with the remaining preparation time to produce a day-wise plan, and the dashboard consolidates progress for the selected target role.
+
+\subsection{Data Description}
+
+The system stores user accounts (with bcrypt password hashes), student profiles (education, skills, projects, experience and interests), job descriptions with their parsed skills and a 256-dimensional vector, generated resumes and match scores, quiz attempts, interview sessions (questions, answer transcripts, scores and the final report), roadmaps with task completion status, project recommendations, and a cache of LLM responses that expires after 30 days. Uploaded resume PDFs are processed in memory and are not stored. The practice content consists of 240 multiple-choice questions (60 each for OS, DBMS, OOPs and CN) and 40 conceptual interview questions.
+
+\subsection{Profile Builder}
+
+After registration, the student builds a profile through a multi-step wizard covering personal information, education, technical and soft skills, projects with their technology stacks, achievements, experience, interests and hobbies. The profile is the single source of facts for the resume generator, which only uses information that the student has entered, so that no experience is invented. It also provides the skills against which JD requirements, role fit and project gaps are compared.
+
+\subsection{Job Description Skill Extraction}
+
+The skill extraction service contains a taxonomy of 475 canonical skills with 205 aliases (for example, ``NodeJS'' is mapped to Node.js). The JD text is converted to lower case and punctuation is normalised, and then every canonical name and alias is matched as a whole phrase. A spaCy \cite{spacy2} \texttt{PhraseMatcher} adds token-level matches. In the evaluated deployment, the trained spaCy language model was not installed, so a blank English pipeline was used and extraction was purely dictionary based. The matched skills form the required-skill set $S$. Responsibilities are taken as the first twelve sentences longer than 30 characters, and seniority is identified using keywords such as ``intern'' and ``senior''.
+
+\subsection{Schema-Validated LLM Gateway}
+
+All generative requests (JD structuring, interview question generation, answer evaluation, quiz top-up, role-fit explanation and project ideas) are sent to one gateway function. The function receives a system prompt, a user prompt, an output schema written in Zod and a deterministic fallback value. The gateway works in four steps:
+\begin{enumerate}
+\item It returns a cached response if one exists, using the SHA-256 hash of the model name and prompt as the key.
+\item In key-free mode, it returns the deterministic fallback value.
+\item Otherwise, it calls the configured provider and then the remaining providers (Gemini, Groq and a local Ollama model), retrying once if the output is not valid JSON or does not match the schema.
+\item If all providers fail, the calling module uses its fallback value.
+\end{enumerate}
+In this way, model output never reaches the user without validation, and no request fails just because a provider is unavailable. A limit of 40 AI-backed requests per user every 15 minutes protects the free quotas.
+
+\subsection{Voice-Enabled Mock Interview}
+
+An interview session contains questions drawn from the seeded bank of conceptual questions, preferring topics where the student's profile shows a gap against the JD, topped up with generated role-specific questions. Questions already asked to the student in earlier sessions are not repeated. The student can answer in three ways. When the browser supports it, the Web Speech API produces a live, editable transcript. Otherwise, the answer is recorded with the MediaRecorder API and transcribed on the server by a Whisper model \cite{radford2023} through the Groq free tier. If neither is available, the student types the answer. For every answer, the system records the speaking rate in words per minute and the number of filler words, and then grades the transcript as described below. At the end of the session, a report gives the overall score, the average of each dimension, the most frequent strengths and weaknesses and a per-topic breakdown, and the roadmap is recomputed.
+
+\subsection{Key-Free Interview Answer Grader}
+
+Each answer receives four integer scores between 0 and 10: relevance $R$, accuracy $A$, depth $D$ and clarity $C$. The score of the question is the mean of these four values. Let $w$ be the word count of the answer, $f$ the number of filler words (such as ``um'' and ``like''), $Q$ the set of content words in the question after removing stop-words and generic interview words, $h_q$ the number of words of $Q$ found in the answer (exact match or a match on the first five characters), $h_s$ the number of JD skills mentioned in the answer, and $e \in \{0,1\}$ an indicator of an explicit example phrase such as ``for example'' or ``in my project''. Answers that match a non-answer pattern (``I don't know'', ``no idea'', ``pass'') or contain fewer than three words receive zero in every dimension. Otherwise, the scores are computed as:
+\begin{align}
+\sigma &= 2h_q + \min(h_s,4), \quad T = \max\!\big(3,\min(6,\,2|Q|+2)\big)\\
+R &= \mathrm{round}\big(10\,\min(\sigma,T)/T\big)\\
+D &= \mathrm{round}\big(\tfrac{R}{10}\,(2 + 7\min(1,w/80) + e)\big)\\
+A &= \mathrm{round}(0.7R + 0.3D)\\
+C &= \mathrm{round}\big(8 - f/2 - 3\cdot[w<15]\big),\; C\le 2 \text{ if } R<3
+\end{align}
+The adaptive target $T$ makes sure that questions about a single concept (for example, ``Explain normalization'') can still receive full relevance. Since depth, accuracy and clarity depend on relevance, a long answer about an unrelated topic cannot receive a good score. The previous baseline grader gave every answer a base score of at least 4 and a clarity of 8 regardless of its content, and it is used as the comparison in the results section. When an LLM provider is configured, the same rubric is requested from the model and the heuristic grader is used as the fallback. Non-answers are scored zero directly, without using any API quota.
+
+\subsection{Adaptive Quiz}
+
+Quiz questions are selected from the question bank and ranked by the overlap between their tags and the required-skill set $S$. The difficulty of the next attempt is chosen from the mean score $\bar{a}$ of the last three attempts in the same subject: \emph{hard} if $\bar{a} \geq 85\%$, \emph{easy} if $\bar{a} < 50\%$, and \emph{medium} otherwise.
+
+\subsection{Weakness Score and Roadmap Scheduler}
+
+For every required skill $s$, a weakness score is calculated from the quiz accuracy $a_s$, the mean interview score $i_s$ (both set to 0.5 when no data is available), the importance $I_s$ of the skill in the JD (skills listed earlier are more important) and a profile-gap indicator $g_s$, which is 1 when the skill is missing from the student profile:
+\begin{equation}
+W_s = 0.35(1-a_s) + 0.30(1-i_s) + 0.20\,I_s + 0.15\,g_s
+\end{equation}
+Given a recruitment date at most 90 days away and a daily budget of $H$ hours, the skills are sorted by decreasing $W_s$. On day $d$, the scheduler assigns two tasks on skills $d \bmod |S|$ and $(d+1) \bmod |S|$ and divides the $60H$ minutes between them in proportion to their weakness scores. Task types rotate between revision, quiz practice, project work, resume mapping and mock interview. The last two days are reserved for priority revision and a full mock interview. Whenever a new quiz or interview result is recorded, the roadmap is recomputed while keeping the tasks that are already completed.
+
+\subsection{Role-Fit Score}
+
+The profile text and the JD text are converted into vectors using feature hashing \cite{weinberger2009}: each word is hashed with the 32-bit FNV-1a function \cite{fnv} into one of 256 buckets, and the resulting count vector is normalised to unit length. With $\rho$ the cosine similarity between the two vectors \cite{salton1975} and $\kappa = |S \cap P|/|S|$ the skill coverage for the profile skills $P$, the role-fit score is:
+\begin{equation}
+\mathrm{Fit} = \mathrm{round}\big(100\,(0.6\rho + 0.4\kappa)\big)
+\end{equation}
+
+\subsection{Implementation Details}
+
+Table~\ref{tab:stack} lists the technologies used to implement the platform. The system is containerised with Docker Compose for local development, and a GitHub Actions pipeline runs formatting checks, linting, API tests, the client build and the NLP service tests on every change. Deployment templates for Vercel (client) and Render (API and NLP service) are included.
+
+\begin{table}[h]
+\caption{Implementation Technology Stack}
+\centering
+\resizebox{\columnwidth}{!}{
+\begin{tabular}{|c|c|}
+\hline
+\textbf{Component} & \textbf{Technology} \\
+\hline
+Frontend & React.js (Vite), Tailwind CSS, Redux Toolkit, PWA \\
+\hline
+Backend & Node.js, Express.js REST API, JWT, bcrypt \\
+\hline
+Database & MongoDB Atlas (Mongoose), optional Atlas Vector Search \\
+\hline
+Skill extraction & Python, FastAPI, spaCy PhraseMatcher \\
+\hline
+LLM providers (optional) & Google Gemini, Groq, Ollama (local) \\
+\hline
+Speech-to-text & Web Speech API, Whisper via Groq \\
+\hline
+Validation and documents & Zod, PDFKit, pdf-parse, Mammoth \\
+\hline
+Testing and CI & Jest, Supertest, Python unittest, GitHub Actions \\
+\hline
+Containerisation & Docker, Docker Compose \\
+\hline
+\end{tabular}
+}
+\label{tab:stack}
+\end{table}
+
+\subsection{Experimental Setup}
+
+All offline experiments call the production functions of the system directly and use a fixed random seed, so the results can be reproduced exactly. The experiments were run on an Intel Core i7-1165G7 processor (4 cores, 8 threads, 2.8 GHz) with 16 GB RAM, running Linux, Node.js 22, MongoDB 7 and Python 3.12. The following experiments were carried out:
+\begin{itemize}
+\item \textbf{E1 -- Interview grading:} for each of the 40 interview questions, six answers were built from the concept definitions and scenarios of the question bank: a non-answer, 12 random nonsense words, an off-topic answer (a correct description of another concept), an on-topic but incorrect answer (the question's concept with another concept's definition), an on-topic partial answer (definition only) and an on-topic complete answer (definition, usage scenario and example). This gives 240 graded answers.
+\item \textbf{E2 -- Roadmap:} 1,000 random scenarios with 3--20 required skills, 7--90 days, 1--8 hours per day and random weakness inputs.
+\item \textbf{E3 -- Adaptive quiz:} simulated learners with true ability $p \in \{0.3, 0.5, 0.7, 0.9\}$, who answer correctly with probability $p+0.15$, $p$ and $p-0.15$ at the easy, medium and hard levels. 500 learners per ability level each took ten quizzes of 10 questions.
+\item \textbf{E4 -- Role fit:} a backend JD with 10 required skills was compared with synthetic profiles containing $k \in \{0,2,\dots,10\}$ of these skills, completed with unrelated skills to keep the profile length constant.
+\item \textbf{E5 -- Performance:} each API operation was called 30 times (after one warm-up call) on a local server in key-free mode with an in-memory MongoDB instance.
+\end{itemize}
+
+\section{Results and Analysis}
+
+This section presents the results of the functional validation and of the five experiments described above.
+
+\subsection{Functional Validation}
+
+The automated test suite of the project (19 unit and integration tests written with Jest and Supertest using an in-memory MongoDB) passed completely. In addition, an end-to-end walkthrough called every API endpoint as a real student would, including negative cases. Table~\ref{tab:functional} summarises the outcome.
+
+\begin{table}[h]
+\caption{End-to-End Functional Validation of the API}
+\centering
+\resizebox{\columnwidth}{!}{
+\begin{tabular}{|c|c|c|}
+\hline
+\textbf{Module} & \textbf{Checks Performed} & \textbf{Result} \\
+\hline
+Authentication & Register, login, wrong password, invalid token & Pass \\
+\hline
+Profile & Save and reload & Pass \\
+\hline
+Job description & Create, list, detail, unknown ID, delete & Pass \\
+\hline
+Resume & Generate, PDF export, uploaded-PDF review & Pass \\
+\hline
+Quiz & Generate, score, no duplicates, double submit & Pass \\
+\hline
+Mock interview & Start, answer, report, history & Pass \\
+\hline
+Roadmap & Generate, mark done, recompute, past date & Pass \\
+\hline
+Role fit / projects / dashboard & Analyse, recommend, load & Pass \\
+\hline
+Voice transcription & Upload audio without provider key & 503 (expected) \\
+\hline
+\end{tabular}
+}
+\label{tab:functional}
+\end{table}
+
+The walkthrough also found two defects, both of which were fixed: the original interview grader, analysed in the next subsection, and a roadmap recomputation that removed tasks the student had already completed when topic priorities changed.
+
+\subsection{Interview Answer Grading}
+
+Table~\ref{tab:grader} and Fig.~\ref{fig:grader} compare the baseline grader with the proposed grader on the 240 constructed answers.
+
+\begin{table}[h]
+\caption{Mean (Standard Deviation) Overall Score out of 10 by Answer Category, $n=40$ Each}
+\centering
+\resizebox{\columnwidth}{!}{
+\begin{tabular}{|c|c|c|}
+\hline
+\textbf{Answer Category} & \textbf{Baseline} & \textbf{Proposed} \\
+\hline
+Non-answer (``I don't know'') & 4.25 (0.00) & \textbf{0.00} (0.00) \\
+\hline
+Nonsense words & 4.25 (0.00) & \textbf{0.50} (0.00) \\
+\hline
+Off-topic (other concept) & 5.06 (0.20) & \textbf{0.84} (0.95) \\
+\hline
+On-topic, incorrect & 5.15 (0.30) & 6.39 (1.25) \\
+\hline
+On-topic, partial & 4.69 (0.22) & 5.78 (1.23) \\
+\hline
+On-topic, complete & 6.29 (0.29) & \textbf{7.41} (1.44) \\
+\hline
+\end{tabular}
+}
+\label{tab:grader}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar, bar width=5pt, width=\columnwidth, height=4.6cm,
+  ymin=0, ymax=10, ylabel={Mean score /10}, ylabel style={font=\scriptsize},
+  symbolic x coords={Non-ans.,Nonsense,Off-topic,Incorrect,Partial,Complete},
+  xtick=data, xticklabel style={font=\scriptsize}, yticklabel style={font=\scriptsize},
+  legend style={font=\scriptsize, at={(0.02,0.98)}, anchor=north west},
+  enlarge x limits=0.1]
+\addplot coordinates {(Non-ans.,4.25) (Nonsense,4.25) (Off-topic,5.06) (Incorrect,5.15) (Partial,4.69) (Complete,6.29)};
+\addplot coordinates {(Non-ans.,0.00) (Nonsense,0.50) (Off-topic,0.84) (Incorrect,6.39) (Partial,5.78) (Complete,7.41)};
+\legend{Baseline, Proposed}
+\end{axis}
+\end{tikzpicture}
+\caption{Comparison of the baseline and proposed graders over 240 constructed answers.}
+\label{fig:grader}
+\end{figure}
+
+Both graders rank the complete answer above the non-answer, the nonsense answer and the off-topic answer for the same question in all 120 pairwise comparisons, so the improvement is in calibration rather than in ordering. The baseline gave a non-answer 68\% of the score of a complete answer (4.25 compared to 6.29) and gave off-topic answers 5.06, which looks like a pass. The proposed grader scores these categories at 0.84 or below. The very small standard deviation of the baseline (at most 0.30) shows that its output hardly depends on the content of the answer.
+
+One limitation remains clearly visible: a fluent but factually wrong answer that uses the words of the question (6.39) scores higher than a correct partial answer (5.78), because word overlap cannot verify correctness. This is the main reason for using an LLM evaluator when a free-tier key is available.
+
+\subsection{Roadmap Scheduling}
+
+Across the 1,000 scenarios, the total minutes of the daily tasks were exactly equal to the time budget of the student on 100\% of days. On average, 98\% of the required skills were scheduled at least once, and all skills were covered in 93\% of scenarios. Skills were missed only when the plan had fewer study days than required skills, which was confirmed by an exhaustive check over all 1,512 combinations of 3--20 skills and 7--90 days. The Spearman rank correlation \cite{spearman1904} between the weakness rank of a skill and the day on which it is first scheduled was $0.97 \pm 0.09$, which confirms that weaker skills are studied first.
+
+\subsection{Adaptive Quiz Difficulty}
+
+\begin{table}[h]
+\caption{Difficulty Level After 10 Attempts, 500 Simulated Learners per Ability}
+\centering
+\resizebox{\columnwidth}{!}{
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+\textbf{Ability $p$} & \textbf{Easy} & \textbf{Medium} & \textbf{Hard} & \textbf{Attempt Settled} \\
+\hline
+0.3 & 74\% & 26\% & 0\% & 7.6 \\
+\hline
+0.5 & 23\% & 77\% & 0\% & 7.5 \\
+\hline
+0.7 & 1\% & 97\% & 2\% & 2.6 \\
+\hline
+0.9 & 0\% & 61\% & 39\% & 8.8 \\
+\hline
+\end{tabular}
+}
+\label{tab:quiz}
+\end{table}
+
+Table~\ref{tab:quiz} shows that the rule moves weak learners towards easy questions and keeps average learners at the medium level. However, only 39\% of strong learners ($p=0.9$) finish at the hard level. At the hard level, their expected accuracy (75\%) is below the 85\% promotion threshold, so they are moved back to medium and then promoted again. The late settling attempt (8.8) reflects this oscillation. Using separate thresholds for promotion and demotion (hysteresis) is a simple solution.
+
+\subsection{Role-Fit Score}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=\columnwidth, height=4.3cm, xlabel={Matched JD skills (out of 10)}, ylabel={Value},
+  xlabel style={font=\scriptsize}, ylabel style={font=\scriptsize},
+  ticklabel style={font=\scriptsize}, ymin=0, ymax=100, xtick={0,2,4,6,8,10},
+  legend style={font=\scriptsize, at={(0.02,0.98)}, anchor=north west}]
+\addplot+[mark=*] coordinates {(0,2) (2,20) (4,37) (6,55) (8,75) (10,92)};
+\addplot+[mark=square*] coordinates {(0,0) (2,20) (4,40) (6,60) (8,80) (10,100)};
+\addplot+[mark=triangle*] coordinates {(0,4) (2,20) (4,35) (6,51) (8,71) (10,86)};
+\legend{Fit score, Coverage $\times100$, Cosine $\times100$}
+\end{axis}
+\end{tikzpicture}
+\caption{Role-fit score, skill coverage and cosine similarity versus the number of matched skills.}
+\label{fig:fit}
+\end{figure}
+
+As shown in Fig.~\ref{fig:fit}, the role-fit score increases steadily from 2 to 92 as the number of matched skills increases from 0 to 10. The cosine similarity of the hashed vectors closely follows the skill coverage, which means that in its current form the vector representation adds little information beyond keyword overlap.
+
+\subsection{System Performance}
+
+\begin{table}[h]
+\caption{Server Response Time in Key-Free Mode (30 Runs per Operation)}
+\centering
+\resizebox{\columnwidth}{!}{
+\begin{tabular}{|c|c|c|}
+\hline
+\textbf{Operation} & \textbf{Median (ms)} & \textbf{95th Percentile (ms)} \\
+\hline
+Login (bcrypt password check) & 260.7 & 282.2 \\
+\hline
+JD creation with skill extraction & 8.0 & 11.3 \\
+\hline
+Resume generation & 4.0 & 5.3 \\
+\hline
+Resume PDF rendering & 7.4 & 9.7 \\
+\hline
+Quiz generation (10 questions) & 5.7 & 7.8 \\
+\hline
+Interview start (5 questions) & 8.0 & 9.4 \\
+\hline
+Interview answer grading$^{*}$ & 7.6 & 38.8 \\
+\hline
+Roadmap generation & 16.3 & 21.8 \\
+\hline
+Role-fit analysis & 3.0 & 5.1 \\
+\hline
+Project recommendation & 5.1 & 6.8 \\
+\hline
+Dashboard & 5.3 & 8.0 \\
+\hline
+\multicolumn{3}{|l|}{\footnotesize $^{*}$15 runs; the last answer also finalises the report and recomputes the roadmap.} \\
+\hline
+\end{tabular}
+}
+\label{tab:latency}
+\end{table}
+
+Table~\ref{tab:latency} shows that every operation except login completes with a median time below 17 ms in key-free mode. Login is intentionally slower because of the bcrypt password hashing, which protects stored passwords against brute-force attacks. These values exclude network delay and the response time of external LLM providers, which would dominate when an API key is configured.
+
+\subsection{Key Observations}
+
+\begin{itemize}
+\item The baseline key-free grader produced misleading scores (4.25/10 for ``I don't know''); the proposed grader assigns 0 to non-answers and below 1 to nonsense and off-topic answers.
+\item Lexical grading cannot detect factually wrong answers, which justifies the optional free-tier LLM evaluator.
+\item The roadmap always respects the daily time budget and schedules weaker skills first.
+\item The adaptive quiz rule needs hysteresis to keep strong learners at the hard level.
+\item The complete platform works without any API key and responds within a few milliseconds for all core operations.
+\end{itemize}
+
+\section{Conclusion and Future Scope}
+
+In this work, CareerForge AI, a job-description-centred placement preparation platform, was designed, implemented and evaluated. A single parsed job description drives resume generation, adaptive quizzes, mock interviews, study planning, role-fit analysis and project recommendations. By routing all LLM requests through a schema-validated gateway with caching and deterministic fallbacks, the complete platform works at zero cost and continues to work when AI providers are unavailable. The evaluation showed that the redesigned interview grader removes the inflated scores that the baseline gave to non-answers and off-topic answers, that the roadmap respects time budgets while prioritising weak skills, and that the adaptive quiz rule needs a small change for strong learners. All core operations respond within a few milliseconds. Overall, this study shows that a useful and reliable preparation platform can be built by treating LLMs as optional enhancements rather than hard dependencies, as long as the scores produced by the system are evaluated and not just the features.
+
+\subsection{Future Scope}
+
+There are several improvements that can be made in future work. A user study with students, using the System Usability Scale \cite{brooke1996}, can measure the usability of the platform. A benchmark of interview answers graded by human interviewers can be created to compare the heuristic grader and a free-tier LLM grader against human judgement, especially for factually incorrect answers. JD parsing can be improved to separate mandatory and optional skills. Learned sentence embeddings can replace the hashed vectors in the role-fit score. Hysteresis can be added to the adaptive quiz rule, and spaced repetition \cite{cepeda2006} can be used in the roadmap scheduler. Google sign-in through OAuth 2.0 can be added to simplify registration, and an optional webcam mode can analyse non-verbal cues such as eye contact during mock interviews. Finally, the platform can be deployed on the cloud for a placement season to measure its effect on actual placement outcomes.
+
+\begin{thebibliography}{00}
+
+\bibitem{brown2020} T. Brown et al., ``Language Models are Few-Shot Learners,'' in \textit{Advances in Neural Information Processing Systems (NeurIPS)}, vol. 33, pp. 1877--1901, 2020.
+
+\bibitem{radford2023} A. Radford, J. W. Kim, T. Xu, G. Brockman, C. McLeavey and I. Sutskever, ``Robust Speech Recognition via Large-Scale Weak Supervision,'' in \textit{Proc. International Conference on Machine Learning (ICML)}, 2023.
+
+\bibitem{esco} European Commission, ``ESCO: European Skills, Competences, Qualifications and Occupations,'' [Online]. Available: https://esco.ec.europa.eu
+
+\bibitem{spacy2} M. Honnibal and I. Montani, ``spaCy 2: Natural Language Understanding with Bloom Embeddings, Convolutional Neural Networks and Incremental Parsing,'' 2017.
+
+\bibitem{salton1975} G. Salton, A. Wong and C. S. Yang, ``A Vector Space Model for Automatic Indexing,'' \textit{Communications of the ACM}, vol. 18, no. 11, pp. 613--620, 1975.
+
+\bibitem{weinberger2009} K. Weinberger, A. Dasgupta, J. Langford, A. Smola and J. Attenberg, ``Feature Hashing for Large Scale Multitask Learning,'' in \textit{Proc. International Conference on Machine Learning (ICML)}, pp. 1113--1120, 2009.
+
+\bibitem{zheng2023} L. Zheng et al., ``Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena,'' in \textit{Advances in Neural Information Processing Systems (NeurIPS) Datasets and Benchmarks Track}, 2023.
+
+\bibitem{wainer2000} H. Wainer et al., \textit{Computerized Adaptive Testing: A Primer}, 2nd ed. Mahwah, NJ, USA: Lawrence Erlbaum Associates, 2000.
+
+\bibitem{cepeda2006} N. J. Cepeda, H. Pashler, E. Vul, J. T. Wixted and D. Rohrer, ``Distributed Practice in Verbal Recall Tasks: A Review and Quantitative Synthesis,'' \textit{Psychological Bulletin}, vol. 132, no. 3, pp. 354--380, 2006.
+
+\bibitem{fnv} G. Fowler, L. C. Noll, K.-P. Vo and D. Eastlake, ``The FNV Non-Cryptographic Hash Algorithm,'' IETF Internet-Draft draft-eastlake-fnv.
+
+\bibitem{spearman1904} C. Spearman, ``The Proof and Measurement of Association between Two Things,'' \textit{American Journal of Psychology}, vol. 15, no. 1, pp. 72--101, 1904.
+
+\bibitem{brooke1996} J. Brooke, ``SUS: A `Quick and Dirty' Usability Scale,'' in \textit{Usability Evaluation in Industry}, P. W. Jordan et al., Eds. London, U.K.: Taylor \& Francis, pp. 189--194, 1996.
+
+\end{thebibliography}
+\vspace{12pt}
+
+\end{document}
