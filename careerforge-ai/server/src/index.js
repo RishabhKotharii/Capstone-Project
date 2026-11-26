@@ -23,7 +23,13 @@ app.use(cors({ origin: env.CLIENT_ORIGIN }));
 app.use(express.json({ limit: '1mb' }));
 app.use(
   '/api/',
-  rateLimit({ windowMs: 15 * 60 * 1000, limit: 200, standardHeaders: true, legacyHeaders: false }),
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 200,
+    standardHeaders: true,
+    legacyHeaders: false,
+    skip: () => process.env.RATE_LIMIT_DISABLED === '1',
+  }),
 );
 app.get('/health', (_req, res) => res.json({ status: 'ok', service: 'careerforge-api' }));
 app.use('/api/auth', authRoutes);

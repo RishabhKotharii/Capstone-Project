@@ -1,0 +1,163 @@
+{
+  "E1_grading": {
+    "questions": 40,
+    "categories": {
+      "non-answer": {
+        "n": 40,
+        "legacyMean": 4.25,
+        "legacySd": 0,
+        "proposedMean": 0,
+        "proposedSd": 0
+      },
+      "gibberish": {
+        "n": 40,
+        "legacyMean": 4.25,
+        "legacySd": 0,
+        "proposedMean": 0.5,
+        "proposedSd": 0
+      },
+      "off-topic": {
+        "n": 40,
+        "legacyMean": 5.06,
+        "legacySd": 0.2,
+        "proposedMean": 0.84,
+        "proposedSd": 0.95
+      },
+      "on-topic, incorrect": {
+        "n": 40,
+        "legacyMean": 5.15,
+        "legacySd": 0.3,
+        "proposedMean": 6.39,
+        "proposedSd": 1.25
+      },
+      "on-topic, partial": {
+        "n": 40,
+        "legacyMean": 4.69,
+        "legacySd": 0.22,
+        "proposedMean": 5.78,
+        "proposedSd": 1.23
+      },
+      "on-topic, complete": {
+        "n": 40,
+        "legacyMean": 6.29,
+        "legacySd": 0.29,
+        "proposedMean": 7.41,
+        "proposedSd": 1.44
+      }
+    },
+    "pairwiseOrdering": {
+      "comparisons": 120,
+      "legacyAccuracy": 1,
+      "proposedAccuracy": 1
+    }
+  },
+  "E2_roadmap": {
+    "scenarios": 1000,
+    "dailyBudgetRespected": 1,
+    "meanSkillCoverage": 0.98,
+    "fullCoverageShare": 0.93,
+    "spearmanWeaknessVsFirstDay": {
+      "mean": 0.97,
+      "sd": 0.09
+    }
+  },
+  "E3_adaptiveQuiz": {
+    "learnersPerAbility": 500,
+    "attempts": 10,
+    "questionsPerAttempt": 10,
+    "byAbility": {
+      "0.3": {
+        "finalLevel": {
+          "easy": 0.74,
+          "medium": 0.26,
+          "hard": 0
+        },
+        "meanAttemptToSettle": 7.59
+      },
+      "0.5": {
+        "finalLevel": {
+          "easy": 0.23,
+          "medium": 0.77,
+          "hard": 0
+        },
+        "meanAttemptToSettle": 7.46
+      },
+      "0.7": {
+        "finalLevel": {
+          "easy": 0.01,
+          "medium": 0.97,
+          "hard": 0.02
+        },
+        "meanAttemptToSettle": 2.63
+      },
+      "0.9": {
+        "finalLevel": {
+          "easy": 0,
+          "medium": 0.61,
+          "hard": 0.39
+        },
+        "meanAttemptToSettle": 8.81
+      }
+    }
+  },
+  "E4_roleFit": [
+    {
+      "matched": 0,
+      "of": 10,
+      "coverage": 0,
+      "similarity": 0.04,
+      "score": 2
+    },
+    {
+      "matched": 2,
+      "of": 10,
+      "coverage": 0.2,
+      "similarity": 0.2,
+      "score": 20
+    },
+    {
+      "matched": 4,
+      "of": 10,
+      "coverage": 0.4,
+      "similarity": 0.35,
+      "score": 37
+    },
+    {
+      "matched": 6,
+      "of": 10,
+      "coverage": 0.6,
+      "similarity": 0.51,
+      "score": 55
+    },
+    {
+      "matched": 8,
+      "of": 10,
+      "coverage": 0.8,
+      "similarity": 0.71,
+      "score": 75
+    },
+    {
+      "matched": 10,
+      "of": 10,
+      "coverage": 1,
+      "similarity": 0.86,
+      "score": 92
+    }
+  ],
+  "content": {
+    "mcq": 240,
+    "mcqBySubject": {
+      "OS": 60,
+      "DBMS": 60,
+      "OOPs": 60,
+      "CN": 60
+    },
+    "answerKeyDistribution": [
+      48,
+      56,
+      64,
+      72
+    ],
+    "interviewQuestions": 40
+  }
+}

@@ -4,6 +4,8 @@ export const authRateLimit = rateLimit({
   limit: 10,
   standardHeaders: true,
   legacyHeaders: false,
+  // Opt-in switch for local benchmarks only; never set it in production.
+  skip: () => process.env.RATE_LIMIT_DISABLED === '1',
   handler: (_req, res) =>
     res.status(429).json({
       error: {

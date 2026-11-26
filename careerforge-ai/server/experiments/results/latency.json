@@ -1,0 +1,50 @@
+{
+  "runs": 30,
+  "results": {
+    "Login (bcrypt)": {
+      "median": 260.7,
+      "p95": 282.2
+    },
+    "JD create + skill extraction": {
+      "median": 8,
+      "p95": 11.3
+    },
+    "Resume generate": {
+      "median": 4,
+      "p95": 5.3
+    },
+    "Resume PDF render": {
+      "median": 7.4,
+      "p95": 9.7
+    },
+    "Quiz generate (10 MCQ)": {
+      "median": 5.7,
+      "p95": 7.8
+    },
+    "Interview start (5 Q)": {
+      "median": 8,
+      "p95": 9.4
+    },
+    "Roadmap generate": {
+      "median": 16.3,
+      "p95": 21.8
+    },
+    "Role-fit analysis": {
+      "median": 3,
+      "p95": 5.1
+    },
+    "Project recommendation": {
+      "median": 5.1,
+      "p95": 6.8
+    },
+    "Dashboard": {
+      "median": 5.3,
+      "p95": 8
+    },
+    "Interview answer grading": {
+      "median": 7.6,
+      "p95": 38.8,
+      "runs": 15
+    }
+  }
+}

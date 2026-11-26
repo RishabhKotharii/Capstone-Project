@@ -38,8 +38,12 @@ async function difficultyFor(userId, jdId, subject) {
     .sort({ submittedAt: -1 })
     .limit(3)
     .lean();
-  if (!recent.length) return 'medium';
-  const accuracy = recent.reduce((sum, a) => sum + a.score, 0) / recent.length;
+  return difficultyFromScores(recent.map((a) => a.score));
+}
+// Adaptive rule: mean of the last (up to) three quiz scores, in percent.
+export function difficultyFromScores(scores) {
+  if (!scores.length) return 'medium';
+  const accuracy = scores.reduce((sum, s) => sum + s, 0) / scores.length;
   return accuracy >= 85 ? 'hard' : accuracy < 50 ? 'easy' : 'medium';
 }
 function rankByRelevance(questions, skills) {

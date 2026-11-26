@@ -12,7 +12,7 @@ Phases 0–3 are implemented: authentication and profile builder; JD parsing, fa
 flowchart LR
  Browser[React + Vite PWA] -->|JWT REST| API[Express API]
  API --> DB[(MongoDB Community / Atlas)]
- API --> NLP[FastAPI + spaCy + 566 skill taxonomy entries]
+ API --> NLP[FastAPI + spaCy + 475-skill taxonomy]
  API --> Gateway[Zod-validated LLM gateway]
  Gateway --> Cache[(Mongo LLM cache)]
  Gateway --> Mock[Default deterministic mock]
@@ -87,7 +87,7 @@ python -m venv .venv
 pip install -r nlp-service/requirements.txt
 ```
 
-The service loads `en_core_web_sm` if installed, otherwise it uses a blank English spaCy pipeline. Taxonomy matching still works in the fallback case. The skills taxonomy contains 300+ canonical skills with aliases.
+The service loads `en_core_web_sm` if installed, otherwise it uses a blank English spaCy pipeline. Taxonomy matching still works in the fallback case. The skills taxonomy contains 475 canonical skills with 205 aliases.
 
 ## Environment variables
 
