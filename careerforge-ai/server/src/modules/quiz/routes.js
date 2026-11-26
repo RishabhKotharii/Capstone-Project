@@ -1,0 +1,10 @@
+import { Router } from 'express';
+import { requireAuth } from '../../middleware/auth.js';
+import { llmRateLimit } from '../../middleware/llmRateLimit.js';
+import { validateObjectIdParam } from '../../middleware/validateObjectId.js';
+import * as c from './controller.js';
+export const quizRoutes = Router();
+quizRoutes.use(requireAuth);
+quizRoutes.post('/generate', llmRateLimit, c.generate);
+quizRoutes.get('/stats', c.stats);
+quizRoutes.post('/:id/submit', validateObjectIdParam('id'), c.submit);

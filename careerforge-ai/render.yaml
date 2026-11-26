@@ -1,0 +1,36 @@
+services:
+  - type: web
+    name: careerforge-nlp
+    runtime: docker
+    plan: free
+    dockerfilePath: ./nlp-service/Dockerfile
+    dockerContext: ./nlp-service
+    healthCheckPath: /health
+
+  - type: web
+    name: careerforge-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./server/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 4000
+      - key: LLM_PROVIDER
+        value: mock
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CLIENT_ORIGIN
+        sync: false
+      - key: NLP_SERVICE_URL
+        fromService:
+          type: web
+          name: careerforge-nlp
+          property: host
+      - key: ATLAS_VECTOR_INDEX
+        value: ''

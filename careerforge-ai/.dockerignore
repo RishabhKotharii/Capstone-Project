@@ -1,0 +1,13 @@
+.git
+.gitignore
+.env
+.env.*
+**/.env
+**/.env.*
+node_modules
+**/node_modules
+client/dist
+coverage
+.venv
+**/__pycache__
+*.log

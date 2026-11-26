@@ -1,0 +1,26 @@
+{
+  "name": "careerforge-ai",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n server,client -c blue,green \"npm:dev:server\" \"npm:dev:client\"",
+    "dev:server": "npm --workspace server run dev",
+    "dev:client": "npm --workspace client run dev",
+    "lint": "npm run lint --workspaces --if-present",
+    "test": "npm test --workspace server",
+    "seed": "npm --workspace server run seed",
+    "test:algorithms": "npm --workspace server run test -- --runTestsByPath src/tests/phase4Algorithms.test.js",
+    "build": "npm run build --workspace client",
+    "format": "prettier --write \"server/src/**/*.js\" \"server/*.json\" \"client/src/**/*.{js,jsx,css}\" \"client/*.{js,json,html}\" \"*.json\" \"*.md\" \"*.yml\" \"*.yaml\" \".github/workflows/*.yml\" \"docs/**/*.md\" \"nlp-service/**/*.json\"",
+    "format:check": "prettier --check \"server/src/**/*.js\" \"server/*.json\" \"client/src/**/*.{js,jsx,css}\" \"client/*.{js,json,html}\" \"*.json\" \"*.md\" \"*.yml\" \"*.yaml\" \".github/workflows/*.yml\" \"docs/**/*.md\" \"nlp-service/**/*.json\""
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "prettier": "^3.9.10"
+  }
+}

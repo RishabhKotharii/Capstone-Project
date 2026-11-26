@@ -1,0 +1,22 @@
+"""Dependency-light taxonomy matching shared by the NLP service and unit tests."""
+from pathlib import Path
+import json
+import re
+
+TAXONOMY = json.loads((Path(__file__).parent / "skills_taxonomy.json").read_text())
+
+
+def normalized(text: str) -> str:
+    text = re.sub(r"(?<!\w)\.|\.(?!\w)", " ", text.lower())
+    return re.sub(r"[^a-z0-9+#.]", " ", text).strip()
+
+
+def normalized_matches(text: str) -> set[str]:
+    """Match canonical skill labels and aliases with whole-phrase boundaries."""
+    haystack = " " + normalized(text) + " "
+    found: set[str] = set()
+    for item in TAXONOMY:
+        aliases = [item["name"], *item.get("aliases", [])]
+        if any(" " + normalized(alias) + " " in haystack for alias in aliases):
+            found.add(item["name"])
+    return found

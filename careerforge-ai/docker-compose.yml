@@ -1,0 +1,56 @@
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    ports: ['27017:27017']
+    volumes: [mongo_data:/data/db]
+    healthcheck:
+      test: ['CMD', 'mongosh', '--quiet', '--eval', 'db.runCommand({ ping: 1 }).ok']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  server:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    env_file: .env
+    environment:
+      MONGODB_URI: ${MONGODB_URI}
+      NLP_SERVICE_URL: http://nlp-service:8000
+    ports: ['4000:4000']
+    depends_on: [mongo, nlp-service]
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:4000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  nlp-service:
+    build: ./nlp-service
+    ports: ['8001:8000']
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'python',
+          '-c',
+          'import urllib.request; urllib.request.urlopen("http://127.0.0.1:8000/health")',
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  client:
+    build:
+      context: .
+      dockerfile: client/Dockerfile
+    ports: ['5173:5173']
+    depends_on:
+      server:
+        condition: service_healthy
+volumes:
+  mongo_data:

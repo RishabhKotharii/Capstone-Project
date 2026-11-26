@@ -1,0 +1,5 @@
+node_modules
+client/dist
+coverage
+.venv
+nlp-service/__pycache__
