@@ -91,7 +91,7 @@ The service loads `en_core_web_sm` if installed, otherwise it uses a blank Engli
 
 ## Environment variables
 
-Copy `.env.example` to `.env`. `server/.env.example`, `client/.env.example`, and `nlp-service/.env.example` document each service’s settings. Never commit `.env` or API keys.
+Copy `.env.example` to `.env`. `server/.env.example` and `client/.env.example` document each service’s settings. Never commit `.env` or API keys.
 
 | Variable                                           | Default                     | Purpose                                                                    |
 | -------------------------------------------------- | --------------------------- | -------------------------------------------------------------------------- |
@@ -108,7 +108,6 @@ Copy `.env.example` to `.env`. `server/.env.example`, `client/.env.example`, and
 | `NLP_SERVICE_URL`                                  | `http://localhost:8000`     | Internal FastAPI service URL                                               |
 | `ATLAS_VECTOR_INDEX`                               | blank                       | Optional Atlas Vector Search index; local cosine fallback works without it |
 | `VITE_API_URL`                                     | `http://localhost:4000`     | API URL used by the browser client                                         |
-| `HOST`, `PORT` (NLP)                               | `0.0.0.0`, `8000`           | FastAPI bind address and port                                              |
 
 The server limits authenticated AI-backed requests to 40 per user every 15 minutes. The app also has a general API request limit. LLM results are schema-validated, cached in MongoDB for 30 days, retried once for invalid JSON, and fall back to deterministic mock output when a provider is unavailable. Mock mode never sends candidate data to a remote model. Optional free-quota providers can have changing limits; keep their keys blank to ensure no provider calls.
 

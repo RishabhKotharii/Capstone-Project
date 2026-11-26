@@ -1,6 +1,10 @@
+import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import { z } from 'zod';
+// Load server/.env (cwd) first, then the repo-root .env documented in the README.
+// dotenv never overrides values that are already set.
 dotenv.config();
+dotenv.config({ path: fileURLToPath(new globalThis.URL('../../../.env', import.meta.url)) });
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().default(4000),

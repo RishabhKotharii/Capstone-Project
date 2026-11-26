@@ -25,18 +25,6 @@ function cosine(a = [], b = []) {
   );
 }
 export const vectorStore = {
-  embed(text) {
-    return vectorize(text);
-  },
-  similarity(textA, textB) {
-    return cosine(vectorize(textA), vectorize(textB));
-  },
-  async saveJobEmbedding(jd) {
-    jd.embedding = vectorize(
-      `${jd.roleTitle || ''} ${jd.parsed?.mustHaveSkills?.join(' ') || ''} ${jd.rawText || ''}`,
-    );
-    return jd.save();
-  },
   async roleSimilarity({ jd, profileText }) {
     const query = vectorize(profileText);
     const target =

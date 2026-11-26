@@ -7,7 +7,8 @@ TAXONOMY = json.loads((Path(__file__).parent / "skills_taxonomy.json").read_text
 
 
 def normalized(text: str) -> str:
-    text = re.sub(r"(?<!\w)\.|\.(?!\w)", " ", text.lower())
+    text = re.sub(r"\br\s*&\s*d\b", " research and development ", text.lower())
+    text = re.sub(r"(?<!\w)\.|\.(?!\w)", " ", text)
     return re.sub(r"[^a-z0-9+#.]", " ", text).strip()
 
 

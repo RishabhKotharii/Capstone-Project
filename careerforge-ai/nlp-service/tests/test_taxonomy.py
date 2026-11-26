@@ -18,5 +18,28 @@ class TaxonomyTests(unittest.TestCase):
         self.assertIn('Node.js', found)
         self.assertIn('C++', found)
 
+    def test_common_words_are_not_reported_as_skills(self):
+        found = normalized_matches('Experience with React and Docker, as well as on-call duty & reviews to ship.')
+        self.assertEqual(found & {'and', 'as', 'on', 'to', '&'}, set())
+
+    def test_multi_word_skills_are_matched_as_whole_phrases(self):
+        found = normalized_matches(
+            'Know operating systems and computer networks, Ruby on Rails, New Relic, '
+            'Infrastructure as Code and Weights & Biases.'
+        )
+        for skill in ['Operating Systems', 'Computer Networks', 'Ruby on Rails', 'New Relic',
+                      'Infrastructure as Code', 'Weights & Biases']:
+            self.assertIn(skill, found)
+        names = {item['name'] for item in TAXONOMY}
+        for fragment in ['Operating', 'Systems', 'Computer', 'New', 'Relic', 'Code', 'Weights']:
+            self.assertNotIn(fragment, names)
+
+    def test_everyday_english_words_are_not_skills(self):
+        found = normalized_matches(
+            'Less than 2 years is fine. Work in our organization, give feedback, '
+            'be ready to go live, join our R&D team, and build a solid understanding of the product.'
+        )
+        self.assertEqual(found, set())
+
 if __name__ == '__main__':
     unittest.main()
