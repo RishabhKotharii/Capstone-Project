@@ -205,18 +205,28 @@ export async function recompute(userId, id) {
     hoursPerDay: old.hoursPerDay,
   });
   const today = dayKey(new Date());
-  for (const day of fresh.days) {
-    if (day.date < today) continue;
+  // Past days are history: keep them exactly as the student left them.
+  const pastDays = old.days.filter((d) => d.date < today);
+  const upcoming = fresh.days.filter((d) => d.date >= today);
+  for (const day of upcoming) {
     const prior = old.days.find((d) => d.date === day.date);
-    if (prior)
-      for (const task of day.tasks) {
-        const match = prior.tasks.find((t) => t.topic === task.topic && t.type === task.type);
-        if (match) task.done = match.done;
+    if (!prior) continue;
+    const used = new Set();
+    for (const task of day.tasks) {
+      const match = prior.tasks.find(
+        (t) => !used.has(t.id) && t.topic === task.topic && t.type === task.type,
+      );
+      if (match) {
+        used.add(match.id);
+        task.done = match.done;
       }
+    }
+    // Never drop work the student already completed, even if priorities changed.
+    for (const t of prior.tasks) if (t.done && !used.has(t.id)) day.tasks.push(t);
   }
   const saved = await Roadmap.findOneAndUpdate(
     { _id: fresh._id },
-    { $set: { days: fresh.days } },
+    { $set: { days: [...pastDays, ...upcoming] } },
     { new: true },
   );
   return saved.toObject();

@@ -208,35 +208,104 @@ async function finalize(userId, id) {
   await recomputeForTarget(userId, String(session.jdId));
   return { completed: true, report };
 }
-async function evaluate({ jd, question, transcript }) {
-  const tokens = new Set(transcript.toLowerCase().match(/[a-z0-9+#.]+/g) || []);
-  const relevant = (jd.parsed.mustHaveSkills || []).filter((s) =>
-    tokens.has(s.toLowerCase()),
-  ).length;
-  const words = speechMetrics(transcript).wordCount;
-  const base = Math.max(
-    2,
-    Math.min(9, Math.round(4 + Math.min(words, 100) / 25 + (relevant ? 1 : 0))),
-  );
-  const mock = {
-    relevance: Math.min(10, base + (relevant ? 1 : 0)),
-    accuracy: base,
-    depth: Math.max(1, Math.min(10, Math.round(words / 15))),
-    clarity: Math.max(2, Math.min(10, Math.round(8 - speechMetrics(transcript).fillerCount / 2))),
-    strengths:
-      words > 35
-        ? ['Explained the answer with supporting detail']
-        : ['Addressed the question directly'],
-    improvements:
-      words < 25
-        ? ['Add a concrete example or explain the reasoning step by step']
-        : ['Connect the explanation more explicitly to the target role'],
-    idealAnswerOutline: [
-      `Define the key idea in ${question.topic}.`,
-      'Describe the approach or trade-offs.',
-      'Give a relevant example and explain how you would verify the result.',
-    ],
+// Words that appear in almost every question and say nothing about its subject.
+const GENERIC_WORDS = new Set(
+  (
+    'the and for with that this what when where which while would could should your you are was were ' +
+    'how why who its into from about have has had can will use used using explain describe approach ' +
+    'validate solution role example difference between give tell does work works make made also them ' +
+    'their there then than some any each other more most such only just like over under after before ' +
+    'difficult technical problem intern developer engineer candidate answer question'
+  ).split(' '),
+);
+const NON_ANSWER =
+  /^(?:i\s+(?:do\s*not|don'?t|dont)\s+know|i\s+have\s+no\s+idea|no\s+idea|not\s+sure|i(?:'?m|\s+am)\s+not\s+sure|idk|no\s+clue|pass|skip|nothing|n\/?a|none|no)\b[\s.!,]*(?:sorry|anything|about\s+(?:it|this|that))?[\s.!]*$/i;
+const tokensOf = (s = '') =>
+  (s.toLowerCase().match(/[a-z0-9+#.]+/g) || []).map((w) => w.replace(/\.+$/, ''));
+const stemMatch = (term, answerTokens) =>
+  answerTokens.has(term) ||
+  (term.length >= 5 &&
+    [...answerTokens].some((t) => t.length >= 5 && t.slice(0, 5) === term.slice(0, 5)));
+const clamp = (n) => Math.max(0, Math.min(10, Math.round(n)));
+
+// Key-free heuristic grader used in mock mode (and as the fallback when a provider fails).
+// It cannot judge factual correctness, but it does check that the answer is on-topic and substantive.
+export function heuristicEvaluation({ jd, question, transcript }) {
+  const outline = [
+    `Define the key idea in ${question.topic}.`,
+    'Describe the approach or trade-offs.',
+    'Give a relevant example and explain how you would verify the result.',
+  ];
+  const { wordCount: words, fillerCount } = speechMetrics(transcript);
+  if (NON_ANSWER.test(transcript.trim()) || words < 3) {
+    return {
+      relevance: 0,
+      accuracy: 0,
+      depth: 0,
+      clarity: 0,
+      strengths: [],
+      improvements: [
+        'Attempt the question: even a partial definition or a related example earns credit',
+        `Revise ${question.topic} before your next mock interview`,
+      ],
+      idealAnswerOutline: outline,
+    };
+  }
+  const answerTokens = new Set(tokensOf(transcript));
+  const questionTerms = [
+    ...new Set(
+      tokensOf(`${question.text} ${question.topic}`).filter(
+        (w) => w.length > 2 && !GENERIC_WORDS.has(w),
+      ),
+    ),
+  ];
+  const questionHits = questionTerms.filter((t) => stemMatch(t, answerTokens)).length;
+  const lower = ` ${transcript.toLowerCase()} `;
+  const skillHits = (jd?.parsed?.mustHaveSkills || []).filter((s) => {
+    const k = s.toLowerCase().replace(/\.js$/, '');
+    return new RegExp(`[^a-z0-9]${k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`).test(lower);
+  }).length;
+  const signal = questionHits * 2 + Math.min(skillHits, 4);
+  // Short single-concept questions have fewer terms to hit, so scale the target accordingly.
+  const target = Math.max(3, Math.min(6, questionTerms.length * 2 + 2));
+  const relevance = clamp((10 * Math.min(signal, target)) / target);
+  const lengthFactor = Math.min(1, words / 80);
+  const hasExample =
+    /\b(for example|for instance|e\.g\.|such as|in my|i built|i used|we used)\b/i.test(transcript);
+  const depth = clamp((relevance / 10) * (2 + 7 * lengthFactor + (hasExample ? 1 : 0)));
+  const accuracy = clamp(relevance * 0.7 + depth * 0.3);
+  let clarity = clamp(8 - fillerCount / 2 - (words < 15 ? 3 : 0));
+  if (relevance < 3) clarity = Math.min(clarity, 2);
+  const strengths = [];
+  if (relevance >= 6) strengths.push('Stayed on the topic of the question');
+  if (hasExample && relevance >= 4) strengths.push('Supported the answer with a concrete example');
+  if (words >= 50 && relevance >= 4) strengths.push('Explained the answer with supporting detail');
+  const improvements = [];
+  if (relevance < 4)
+    improvements.push(
+      `Answer the question that was asked; the response did not address ${question.topic}`,
+    );
+  if (words < 30) improvements.push('Add a concrete example or explain the reasoning step by step');
+  if (!hasExample && relevance >= 4)
+    improvements.push('Back up the explanation with an example from a project');
+  if (fillerCount > 3) improvements.push('Reduce filler words such as "um" and "like"');
+  if (!improvements.length)
+    improvements.push('Connect the explanation more explicitly to the target role');
+  return {
+    relevance,
+    accuracy,
+    depth,
+    clarity,
+    strengths: strengths.slice(0, 5),
+    improvements: improvements.slice(0, 5),
+    idealAnswerOutline: outline,
   };
+}
+async function evaluate({ jd, question, transcript }) {
+  const mock = heuristicEvaluation({ jd, question, transcript });
+  // A non-answer scores zero without spending an AI request.
+  if (mock.relevance === 0 && mock.depth === 0 && !mock.strengths.length && mock.clarity === 0)
+    return { ...mock, score: 0 };
   let result = mock;
   try {
     result = await generateJSON({

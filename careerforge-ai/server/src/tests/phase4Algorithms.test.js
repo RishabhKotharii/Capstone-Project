@@ -1,6 +1,6 @@
 import { describe, it, expect } from '@jest/globals';
 import { makeQuestionBank, makeInterviewBank } from '../seed/questionBank.js';
-import { speechMetrics } from '../modules/interview/service.js';
+import { speechMetrics, heuristicEvaluation } from '../modules/interview/service.js';
 import { buildDays, weaknessScore } from '../modules/roadmap/service.js';
 import { roleFitScore, skillCoverage } from '../modules/rolefit/service.js';
 import { scoreQuiz } from '../modules/quiz/service.js';
@@ -114,5 +114,35 @@ describe('Phase 2 and 3 deterministic algorithms', () => {
     expect(a).toHaveLength(256);
     expect(cosine(a, vectorize('JavaScript MongoDB APIs'))).toBeCloseTo(1);
     expect(cosine(a, vectorize('unrelated gardening phrase'))).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe('mock interview grading', () => {
+  const jd = { parsed: { mustHaveSkills: ['SQL', 'MongoDB', 'Node.js'] } };
+  const question = {
+    text: 'Explain Normalization and describe when you would use it.',
+    topic: 'Normalization',
+  };
+  const score = (transcript) => {
+    const e = heuristicEvaluation({ jd, question, transcript });
+    return (e.relevance + e.accuracy + e.depth + e.clarity) / 4;
+  };
+  it('gives zero for non-answers', () => {
+    for (const t of ["I don't know", 'I am not sure.', 'no idea', 'I do not know.', 'pass', 'idk'])
+      expect(score(t)).toBe(0);
+  });
+  it('scores gibberish and off-topic answers near zero', () => {
+    expect(score('asdf qwer zxcv banana purple')).toBeLessThan(1);
+    expect(
+      score(
+        'I like pizza and movies with my friends on weekends, and we play football in the park for hours.',
+      ),
+    ).toBeLessThan(1);
+  });
+  it('rewards an on-topic answer with an example', () => {
+    const good = score(
+      'Normalization organises relational tables to remove redundancy and update anomalies. For example in SQL I split customers and orders into separate tables linked by a foreign key, reaching third normal form, and denormalise only for read-heavy reporting queries.',
+    );
+    expect(good).toBeGreaterThanOrEqual(6);
   });
 });
