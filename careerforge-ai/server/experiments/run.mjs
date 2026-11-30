@@ -210,39 +210,50 @@ out.E2_roadmap = {
 // ---------------------------------------------------------------- E3 adaptive quiz
 // Simulated learners: probability of a correct answer depends on true ability and difficulty.
 const shift = { easy: 0.15, medium: 0, hard: -0.15 };
-const quiz = {};
-for (const ability of [0.3, 0.5, 0.7, 0.9]) {
-  const finalDist = { easy: 0, medium: 0, hard: 0 };
-  const settle = [];
-  for (let learner = 0; learner < 500; learner++) {
-    const history = [];
-    let level = 'medium';
-    const levels = [];
-    for (let attempt = 0; attempt < 10; attempt++) {
-      level = difficultyFromScores(history.slice(-3));
-      levels.push(level);
-      const p = Math.max(0.02, Math.min(0.98, ability + shift[level]));
-      let correct = 0;
-      for (let q = 0; q < 10; q++) if (rand() < p) correct++;
-      history.push(correct * 10);
+// rule(history, previousLevel) -> level for the next attempt.
+function simulateQuiz(rule, rng) {
+  const quiz = {};
+  for (const ability of [0.3, 0.5, 0.7, 0.9]) {
+    const finalDist = { easy: 0, medium: 0, hard: 0 };
+    const settle = [];
+    for (let learner = 0; learner < 500; learner++) {
+      const history = [];
+      let level = 'medium';
+      const levels = [];
+      for (let attempt = 0; attempt < 10; attempt++) {
+        level = rule(history, attempt ? level : undefined);
+        levels.push(level);
+        const p = Math.max(0.02, Math.min(0.98, ability + shift[level]));
+        let correct = 0;
+        for (let q = 0; q < 10; q++) if (rng() < p) correct++;
+        history.push(correct * 10);
+      }
+      finalDist[level]++;
+      const last = levels[levels.length - 1];
+      let k = levels.length - 1;
+      while (k > 0 && levels[k - 1] === last) k--;
+      settle.push(k + 1);
     }
-    finalDist[level]++;
-    const last = levels[levels.length - 1];
-    let k = levels.length - 1;
-    while (k > 0 && levels[k - 1] === last) k--;
-    settle.push(k + 1);
+    quiz[ability] = {
+      finalLevel: Object.fromEntries(Object.entries(finalDist).map(([k, v]) => [k, r2(v / 500)])),
+      meanAttemptToSettle: r2(mean(settle)),
+    };
   }
-  quiz[ability] = {
-    finalLevel: Object.fromEntries(Object.entries(finalDist).map(([k, v]) => [k, r2(v / 500)])),
-    meanAttemptToSettle: r2(mean(settle)),
-  };
+  return { learnersPerAbility: 500, attempts: 10, questionsPerAttempt: 10, byAbility: quiz };
 }
-out.E3_adaptiveQuiz = {
-  learnersPerAbility: 500,
-  attempts: 10,
-  questionsPerAttempt: 10,
-  byAbility: quiz,
+const e3Seed = seed;
+// E3: the stateless rule used before hysteresis (difficultyFromScores without a current level).
+out.E3_adaptiveQuiz = simulateQuiz((h) => difficultyFromScores(h.slice(-3)), rand);
+// E3b: the deployed rule with hysteresis, on the identical random stream (same simulated learners).
+let seedB = e3Seed;
+const randB = () => {
+  seedB = (seedB * 1664525 + 1013904223) >>> 0;
+  return seedB / 2 ** 32;
 };
+out.E3b_adaptiveQuizHysteresis = simulateQuiz(
+  (h, level) => difficultyFromScores(h.slice(-3), level),
+  randB,
+);
 
 // ---------------------------------------------------------------- E4 role fit
 const jdSkills = [

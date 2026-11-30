@@ -1,0 +1,165 @@
+{
+  "note": "Constructed student profiles for the CareerForge AI evaluation. Names and details are fictional. Each profile is paired with three job descriptions (targets): two related roles and one weaker match, to test whether tailoring adds unsupported skills.",
+  "profiles": [
+    {
+      "id": "p01",
+      "targets": ["jd01", "jd19", "jd05"],
+      "profile": {
+        "personal": { "name": "Aarav Mehta", "summary": "Final-year computer engineering student who enjoys building web interfaces." },
+        "education": [{ "school": "Sample Institute of Technology", "degree": "B.Tech", "field": "Computer Engineering", "startDate": "2022", "endDate": "2026", "grade": "8.4 CGPA" }],
+        "skills": { "technical": ["JavaScript", "React", "HTML", "CSS", "Git", "Redux"], "soft": ["Teamwork", "Communication"] },
+        "projects": [
+          { "title": "Expense Splitter", "description": "Web app for splitting shared expenses among friends, with group creation, balance calculation and settlement suggestions. Used by 25 classmates during a college trip.", "techStack": ["React", "Redux", "Firebase"] },
+          { "title": "College Fest Website", "description": "Built the event schedule and registration pages for the annual tech fest; worked with two designers to make the pages mobile friendly.", "techStack": ["HTML", "CSS", "JavaScript"] }
+        ],
+        "experience": [{ "company": "Campus Coding Club", "title": "Web Team Member", "description": "Maintained the club website and reviewed pull requests from junior members.", "startDate": "2024", "endDate": "2025" }],
+        "achievements": ["Finalist, intra-college hackathon 2024"],
+        "interests": ["Frontend development", "UI design"]
+      }
+    },
+    {
+      "id": "p02",
+      "targets": ["jd02", "jd19", "jd11"],
+      "profile": {
+        "personal": { "name": "Isha Kulkarni", "summary": "Backend-focused IT student interested in APIs and databases." },
+        "education": [{ "school": "Sample College of Engineering", "degree": "B.E.", "field": "Information Technology", "startDate": "2022", "endDate": "2026", "grade": "8.9 CGPA" }],
+        "skills": { "technical": ["Node.js", "Express.js", "MongoDB", "JavaScript", "Git", "Postman"], "soft": ["Problem solving"] },
+        "projects": [
+          { "title": "Library Management API", "description": "REST API for issuing and returning books with JWT login, role-based access for librarians and students, and overdue fine calculation.", "techStack": ["Node.js", "Express.js", "MongoDB"] },
+          { "title": "URL Shortener", "description": "Service that creates short links and counts clicks per link; added input validation and rate limiting.", "techStack": ["Node.js", "MongoDB"] }
+        ],
+        "experience": [{ "company": "Local NGO (volunteer)", "title": "Backend Volunteer", "description": "Wrote scripts to import donor records from spreadsheets into the NGO's database, cutting manual entry from two days to half a day.", "startDate": "2025", "endDate": "2025" }],
+        "achievements": ["Solved 300+ problems on competitive programming platforms"],
+        "interests": ["Backend engineering", "Distributed systems"]
+      }
+    },
+    {
+      "id": "p03",
+      "targets": ["jd04", "jd20", "jd06"],
+      "profile": {
+        "personal": { "name": "Rohan Deshpande", "summary": "Statistics minor who likes turning data into decisions." },
+        "education": [{ "school": "Sample University", "degree": "B.Sc.", "field": "Computer Science", "startDate": "2023", "endDate": "2026", "grade": "79%" }],
+        "skills": { "technical": ["Python", "pandas", "SQL", "Microsoft Excel", "Matplotlib"], "soft": ["Presentation", "Attention to detail"] },
+        "projects": [
+          { "title": "Canteen Sales Analysis", "description": "Analysed six months of college canteen sales in pandas, found the three slowest-moving items and presented a menu change proposal to the canteen committee.", "techStack": ["Python", "pandas", "Matplotlib"] },
+          { "title": "Student Attendance Report", "description": "Wrote SQL queries and an Excel report that flags students below 75% attendance for the department office.", "techStack": ["SQL", "Microsoft Excel"] }
+        ],
+        "experience": [],
+        "achievements": ["Department rank 2 in Probability and Statistics"],
+        "interests": ["Data analysis", "Business analytics"]
+      }
+    },
+    {
+      "id": "p04",
+      "targets": ["jd05", "jd12", "jd07"],
+      "profile": {
+        "personal": { "name": "Meera Iyer", "summary": "AI and data science student with research experience in text classification." },
+        "education": [{ "school": "Sample Institute of Technology", "degree": "B.Tech", "field": "Artificial Intelligence and Data Science", "startDate": "2022", "endDate": "2026", "grade": "9.1 CGPA" }],
+        "skills": { "technical": ["Python", "PyTorch", "scikit-learn", "NumPy", "pandas", "Git"], "soft": ["Research", "Writing"] },
+        "projects": [
+          { "title": "Hostel Complaint Classifier", "description": "Trained a text classifier that routes hostel complaints to the right department; reached 87% accuracy on a held-out set of 1,200 complaints.", "techStack": ["Python", "PyTorch", "scikit-learn"] },
+          { "title": "Crop Price Forecasting", "description": "Compared linear regression and gradient boosting for forecasting vegetable prices from public mandi data.", "techStack": ["Python", "scikit-learn", "pandas"] }
+        ],
+        "experience": [{ "company": "University AI Lab", "title": "Research Intern", "description": "Cleaned and labelled a Marathi news dataset and ran baseline experiments for a faculty project.", "startDate": "2025", "endDate": "2025" }],
+        "achievements": ["Co-author of a workshop paper on low-resource text classification"],
+        "interests": ["Machine learning", "Natural language processing"]
+      }
+    },
+    {
+      "id": "p05",
+      "targets": ["jd06", "jd16", "jd18"],
+      "profile": {
+        "personal": { "name": "Kabir Singh", "summary": "Linux enthusiast who runs a homelab and likes automating things." },
+        "education": [{ "school": "Sample College of Engineering", "degree": "B.E.", "field": "Computer Engineering", "startDate": "2022", "endDate": "2026", "grade": "7.6 CGPA" }],
+        "skills": { "technical": ["Linux", "Bash", "Docker", "Python", "Git", "Nginx"], "soft": ["Self-learning"] },
+        "projects": [
+          { "title": "Homelab Media Server", "description": "Set up a home server running containerised services behind an Nginx reverse proxy with automatic backups using cron and Bash scripts.", "techStack": ["Linux", "Docker", "Nginx", "Bash"] },
+          { "title": "Lab Machine Health Checker", "description": "Python script that checks disk usage and service status on college lab machines and emails a daily summary to the lab assistant.", "techStack": ["Python", "Linux"] }
+        ],
+        "experience": [{ "company": "College Computer Centre", "title": "Student Lab Assistant", "description": "Installed operating systems and software on 60 lab machines before each semester and handled student support requests.", "startDate": "2024", "endDate": "2025" }],
+        "achievements": [],
+        "interests": ["DevOps", "Cloud infrastructure"]
+      }
+    },
+    {
+      "id": "p06",
+      "targets": ["jd07", "jd18", "jd04"],
+      "profile": {
+        "personal": { "name": "Sneha Patil", "summary": "Mobile app developer who has published an Android app." },
+        "education": [{ "school": "Sample Institute of Technology", "degree": "B.Tech", "field": "Information Technology", "startDate": "2022", "endDate": "2026", "grade": "8.0 CGPA" }],
+        "skills": { "technical": ["Kotlin", "Java", "Android SDK", "Firebase", "Git", "XML layouts"], "soft": ["Ownership"] },
+        "projects": [
+          { "title": "Bus Pass Tracker", "description": "Android app that reminds students before their monthly bus pass expires; published on the Play Store with 500+ downloads.", "techStack": ["Kotlin", "Android SDK", "Firebase"] },
+          { "title": "Recipe Book", "description": "Offline recipe app with search and favourites stored locally.", "techStack": ["Java", "Android SDK"] }
+        ],
+        "experience": [],
+        "achievements": ["Winner, college app development contest 2025"],
+        "interests": ["Mobile development"]
+      }
+    },
+    {
+      "id": "p07",
+      "targets": ["jd08", "jd14", "jd01"],
+      "profile": {
+        "personal": { "name": "Vikram Rao", "summary": "Java developer interested in testing and backend services." },
+        "education": [{ "school": "Sample University", "degree": "B.Tech", "field": "Computer Science", "startDate": "2022", "endDate": "2026", "grade": "7.9 CGPA" }],
+        "skills": { "technical": ["Java", "Selenium", "SQL", "MySQL", "JUnit", "Git"], "soft": ["Patience", "Documentation"] },
+        "projects": [
+          { "title": "Online Exam Portal Tests", "description": "Wrote automated UI tests for a classmate's online exam portal, covering login, timed tests and result pages, and logged the bugs found.", "techStack": ["Java", "Selenium", "JUnit"] },
+          { "title": "Hotel Booking System", "description": "Console-based booking system with room search and invoices, designed with classes for rooms, guests and bookings and stored in MySQL.", "techStack": ["Java", "MySQL"] }
+        ],
+        "experience": [{ "company": "Sample Software Pvt Ltd", "title": "Summer Intern", "description": "Executed manual regression test cases for a payroll module and documented defects for the development team over 8 weeks.", "startDate": "2025", "endDate": "2025" }],
+        "achievements": [],
+        "interests": ["Software testing", "Backend development"]
+      }
+    },
+    {
+      "id": "p08",
+      "targets": ["jd09", "jd10", "jd03"],
+      "profile": {
+        "personal": { "name": "Ananya Joshi", "summary": "Networking and security enthusiast preparing for cloud and SOC roles." },
+        "education": [{ "school": "Sample College of Engineering", "degree": "B.E.", "field": "Electronics and Telecommunication", "startDate": "2022", "endDate": "2026", "grade": "8.2 CGPA" }],
+        "skills": { "technical": ["Computer Networks", "Linux", "Wireshark", "Python", "AWS"], "soft": ["Customer communication"] },
+        "projects": [
+          { "title": "Campus Wi-Fi Analysis", "description": "Captured and analysed Wi-Fi traffic in the department with Wireshark to explain slow login times to the network admin.", "techStack": ["Wireshark", "Computer Networks"] },
+          { "title": "Static Site on AWS", "description": "Hosted a personal portfolio on AWS using S3 and configured a custom domain.", "techStack": ["AWS"] }
+        ],
+        "experience": [],
+        "achievements": ["Completed 40 rooms on a security learning platform"],
+        "interests": ["Cybersecurity", "Cloud"]
+      }
+    },
+    {
+      "id": "p09",
+      "targets": ["jd11", "jd13", "jd12"],
+      "profile": {
+        "personal": { "name": "Tanmay Kulkarni", "summary": "Electronics student who writes firmware for microcontrollers." },
+        "education": [{ "school": "Sample Institute of Technology", "degree": "B.Tech", "field": "Electronics and Computer Engineering", "startDate": "2022", "endDate": "2026", "grade": "8.6 CGPA" }],
+        "skills": { "technical": ["C", "Embedded Systems", "Microcontrollers", "Arduino", "Python"], "soft": ["Debugging mindset"] },
+        "projects": [
+          { "title": "Smart Irrigation Controller", "description": "Soil-moisture based irrigation controller on a microcontroller that switches a pump through a relay and logs readings over UART.", "techStack": ["C", "Arduino", "Embedded Systems"] },
+          { "title": "Line Following Robot", "description": "Robot with PID control tuned for the college robotics competition track.", "techStack": ["C", "Microcontrollers"] }
+        ],
+        "experience": [],
+        "achievements": ["Second place, inter-college robotics competition 2024"],
+        "interests": ["Embedded systems", "Robotics"]
+      }
+    },
+    {
+      "id": "p10",
+      "targets": ["jd15", "jd17", "jd02"],
+      "profile": {
+        "personal": { "name": "Priya Nair", "summary": "Python developer with an interest in databases." },
+        "education": [{ "school": "Sample University", "degree": "B.Tech", "field": "Computer Science", "startDate": "2022", "endDate": "2026", "grade": "8.7 CGPA" }],
+        "skills": { "technical": ["Python", "Django", "PostgreSQL", "SQL", "Git", "HTML"], "soft": ["Planning"] },
+        "projects": [
+          { "title": "Clinic Appointment System", "description": "Django web app for booking doctor appointments with email reminders and an admin view for receptionists.", "techStack": ["Python", "Django", "PostgreSQL"] },
+          { "title": "Query Optimisation Study", "description": "Measured how adding indexes changed query times on a 1 million row PostgreSQL table for a DBMS course assignment.", "techStack": ["PostgreSQL", "SQL"] }
+        ],
+        "experience": [{ "company": "Department Office", "title": "Student Developer", "description": "Built a small Django tool that the department office uses to track lab equipment loans.", "startDate": "2025", "endDate": "2025" }],
+        "achievements": [],
+        "interests": ["Backend development", "Databases"]
+      }
+    }
+  ]
+}

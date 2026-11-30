@@ -384,7 +384,8 @@ export function heuristicEvaluation({ jd, question, transcript }) {
     idealAnswerOutline: outline,
   };
 }
-async function evaluate({ jd, question, transcript, difficulty }) {
+// Exported for experiments/ai-eval.mjs; the app calls it through submitAnswer.
+export async function evaluate({ jd, question, transcript, difficulty }) {
   const heuristic = heuristicEvaluation({ jd, question, transcript });
   // A non-answer scores zero without spending an AI request.
   if (

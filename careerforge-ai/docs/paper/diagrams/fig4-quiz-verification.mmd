@@ -1,0 +1,17 @@
+%% Fig. 4 - Two-pass verified MCQ generation. Export as fig4-quiz-verification.png (one column).
+%%{init: {"sequence": {"mirrorActors": false}}}%%
+sequenceDiagram
+  autonumber
+  participant Q as Quiz service
+  participant G as LLM (generator, T=0.6)
+  participant V as LLM (checker, T=0)
+  participant DB as MongoDB
+  Q->>G: Write n+3 MCQs on role skills / subject at adaptive difficulty, avoid earlier questions
+  G-->>Q: questions with options, answer key, explanation, tags
+  Q->>Q: drop questions whose 4 options are not distinct
+  Q->>V: same questions WITHOUT answer keys
+  V-->>Q: independent answer index per question
+  Q->>Q: keep only questions where both keys agree (first n)
+  Q->>Q: Fisher-Yates shuffle of options
+  Q->>DB: store per user (unique ownerId + text), origin = ai
+  Q-->>Q: if too few: reuse user's verified / seeded questions

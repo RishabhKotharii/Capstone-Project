@@ -1,0 +1,214 @@
+{
+  "run": {
+    "startedAt": "2026-11-30T18:25:05.655Z",
+    "finishedAt": "2026-11-30T18:48:05.547Z",
+    "configuredModel": "~deepseek/deepseek-flash-latest",
+    "modelsReportedByProvider": [
+      "deepseek/deepseek-v4.1-flash-1017"
+    ],
+    "node": "v22.19.0",
+    "totalRequests": 305,
+    "promptTokens": 235609,
+    "completionTokens": 247714,
+    "inputs": {
+      "jobDescriptions": 20,
+      "profiles": 10,
+      "gradedAnswers": 240
+    }
+  },
+  "requestsByTask": {
+    "jd_parse": {
+      "requests": 20,
+      "correctiveRetries": 0,
+      "httpErrors": 0,
+      "medianMs": 3091,
+      "p95Ms": 4768,
+      "promptTokens": 13254,
+      "completionTokens": 7849
+    },
+    "resume_tailor": {
+      "requests": 30,
+      "correctiveRetries": 0,
+      "httpErrors": 0,
+      "medianMs": 3057,
+      "p95Ms": 4473,
+      "promptTokens": 23414,
+      "completionTokens": 24732
+    },
+    "quiz_generate": {
+      "requests": 35,
+      "correctiveRetries": 15,
+      "httpErrors": 0,
+      "medianMs": 3071,
+      "p95Ms": 4134,
+      "promptTokens": 45180,
+      "completionTokens": 118205
+    },
+    "quiz_verify": {
+      "requests": 17,
+      "correctiveRetries": 0,
+      "httpErrors": 0,
+      "medianMs": 3069,
+      "p95Ms": 5103,
+      "promptTokens": 20728,
+      "completionTokens": 7099
+    },
+    "interview_grade": {
+      "requests": 203,
+      "correctiveRetries": 3,
+      "httpErrors": 0,
+      "medianMs": 3067,
+      "p95Ms": 3773,
+      "promptTokens": 133033,
+      "completionTokens": 89829
+    }
+  },
+  "A1_jdAnalysis": {
+    "n": 20,
+    "bySource": {
+      "ai": 20
+    },
+    "fallbackCodes": {},
+    "meanMustHave": 10.25,
+    "meanNiceToHave": 5.05,
+    "jdsWithNiceToHave": 19,
+    "meanDictionarySkills": 12.75,
+    "dictionarySkillsKeptByAi": 0.85,
+    "meanAiOnlySkills": 4.5,
+    "extractedSkillsInTaxonomy": 0.71,
+    "medianMs": 3510,
+    "p95Ms": 8969
+  },
+  "A2_resumeGrounding": {
+    "resumes": 30,
+    "bySource": {
+      "ai": 30
+    },
+    "linesGenerated": 224,
+    "accepted": 223,
+    "rejected": 1,
+    "rejectedShare": 0,
+    "rejectedByKind": {
+      "guarded term": 1
+    },
+    "rejectedSummaries": 1,
+    "resumesWithAnyRejection": 1,
+    "recheckAgreesWithService": 30,
+    "meanMatchBefore": 25.73,
+    "meanMatchAfter": 28.5,
+    "medianMs": 6410
+  },
+  "A3_quizVerification": {
+    "quizzes": 20,
+    "errors": 0,
+    "generated": 221,
+    "droppedDuplicateOptions": 0,
+    "candidates": 221,
+    "agreed": 221,
+    "disagreementShare": 0,
+    "quizzesFullyServedByAi": 17,
+    "meanAiQuestionsServed": 9,
+    "medianMs": 39811
+  },
+  "A4_grading": {
+    "answers": 240,
+    "modelRequests": 181,
+    "bySource": {
+      "fallback": 40,
+      "ai": 200
+    },
+    "byCategory": {
+      "non-answer": {
+        "n": 40,
+        "modelGraded": 0,
+        "aiMean": 0,
+        "aiSd": 0,
+        "ruleMean": 0,
+        "ruleSd": 0,
+        "aiAccuracyMean": 0,
+        "ruleAccuracyMean": 0
+      },
+      "gibberish": {
+        "n": 40,
+        "modelGraded": 40,
+        "aiMean": 0.06,
+        "aiSd": 0.15,
+        "ruleMean": 0.5,
+        "ruleSd": 0,
+        "aiAccuracyMean": 0,
+        "ruleAccuracyMean": 0
+      },
+      "off-topic": {
+        "n": 40,
+        "modelGraded": 40,
+        "aiMean": 1.69,
+        "aiSd": 0.38,
+        "ruleMean": 0.84,
+        "ruleSd": 0.95,
+        "aiAccuracyMean": 1.27,
+        "ruleAccuracyMean": 0.28
+      },
+      "on-topic, incorrect": {
+        "n": 40,
+        "modelGraded": 40,
+        "aiMean": 1.7,
+        "aiSd": 0.67,
+        "ruleMean": 6.39,
+        "ruleSd": 1.25,
+        "aiAccuracyMean": 0.47,
+        "ruleAccuracyMean": 6.42
+      },
+      "on-topic, partial": {
+        "n": 40,
+        "modelGraded": 40,
+        "aiMean": 6.24,
+        "aiSd": 0.54,
+        "ruleMean": 5.78,
+        "ruleSd": 1.23,
+        "aiAccuracyMean": 8.53,
+        "ruleAccuracyMean": 5.97
+      },
+      "on-topic, complete": {
+        "n": 40,
+        "modelGraded": 40,
+        "aiMean": 7.36,
+        "aiSd": 0.75,
+        "ruleMean": 7.41,
+        "ruleSd": 1.44,
+        "aiAccuracyMean": 8.1,
+        "ruleAccuracyMean": 7.53
+      }
+    },
+    "ordering": {
+      "ai": {
+        "completeAboveNonGibberishOffTopic": {
+          "comparisons": 120,
+          "higherShare": 1
+        },
+        "completeAboveIncorrect": {
+          "comparisons": 40,
+          "higherShare": 1
+        },
+        "partialAboveIncorrect": {
+          "comparisons": 40,
+          "higherShare": 1
+        }
+      },
+      "ruleBased": {
+        "completeAboveNonGibberishOffTopic": {
+          "comparisons": 120,
+          "higherShare": 1
+        },
+        "completeAboveIncorrect": {
+          "comparisons": 40,
+          "higherShare": 1
+        },
+        "partialAboveIncorrect": {
+          "comparisons": 40,
+          "higherShare": 0.05
+        }
+      }
+    },
+    "medianMsModelGraded": 4169
+  }
+}

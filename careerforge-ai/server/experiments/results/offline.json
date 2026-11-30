@@ -100,6 +100,45 @@
       }
     }
   },
+  "E3b_adaptiveQuizHysteresis": {
+    "learnersPerAbility": 500,
+    "attempts": 10,
+    "questionsPerAttempt": 10,
+    "byAbility": {
+      "0.3": {
+        "finalLevel": {
+          "easy": 0.97,
+          "medium": 0.03,
+          "hard": 0
+        },
+        "meanAttemptToSettle": 2.72
+      },
+      "0.5": {
+        "finalLevel": {
+          "easy": 0.41,
+          "medium": 0.59,
+          "hard": 0
+        },
+        "meanAttemptToSettle": 7.29
+      },
+      "0.7": {
+        "finalLevel": {
+          "easy": 0.02,
+          "medium": 0.93,
+          "hard": 0.05
+        },
+        "meanAttemptToSettle": 2.93
+      },
+      "0.9": {
+        "finalLevel": {
+          "easy": 0,
+          "medium": 0.27,
+          "hard": 0.73
+        },
+        "meanAttemptToSettle": 6.11
+      }
+    }
+  },
   "E4_roleFit": [
     {
       "matched": 0,

@@ -4,7 +4,7 @@ import { speechMetrics, heuristicEvaluation } from '../modules/interview/service
 import { buildDays, weaknessScore, localDay, daysBetween } from '../modules/roadmap/service.js';
 import { combinedFitScore, skillCoverage } from '../modules/rolefit/service.js';
 import { parseEnv } from '../config/env.js';
-import { scoreQuiz } from '../modules/quiz/service.js';
+import { scoreQuiz, difficultyFromScores } from '../modules/quiz/service.js';
 import { evaluateResumeText } from '../modules/resume/service.js';
 
 const futureDate = (days) => {
@@ -71,6 +71,18 @@ describe('Phase 2 and 3 deterministic algorithms', () => {
     );
     expect(scored).toMatchObject({ correct: 2, score: 67 });
     expect(scoreQuiz([], new Map(), new Map())).toMatchObject({ correct: 0, score: 0 });
+  });
+  it('adapts quiz difficulty with hysteresis between levels', () => {
+    expect(difficultyFromScores([])).toBe('medium');
+    expect(difficultyFromScores([90, 80, 90])).toBe('hard');
+    expect(difficultyFromScores([40, 50, 40])).toBe('easy');
+    // A learner on hard keeps it at 75%, which would not have earned a promotion.
+    expect(difficultyFromScores([80, 70, 75], 'hard')).toBe('hard');
+    expect(difficultyFromScores([60, 60, 70], 'hard')).toBe('medium');
+    expect(difficultyFromScores([40, 30, 40], 'hard')).toBe('easy');
+    // A learner on easy needs 65% to move up.
+    expect(difficultyFromScores([60, 50, 60], 'easy')).toBe('easy');
+    expect(difficultyFromScores([70, 60, 70], 'easy')).toBe('medium');
   });
   it('blends skill coverage with the AI fit judgement when available', () => {
     expect(combinedFitScore({ mustCoverage: 0.5, niceCoverage: 1, aiFit: 80 })).toBe(69);

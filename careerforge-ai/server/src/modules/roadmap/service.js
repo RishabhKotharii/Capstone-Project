@@ -233,6 +233,8 @@ Responsibilities: ${(jd.parsed.responsibilities || []).slice(0, 5).join(' | ') |
 Plan each of these skills: ${topics.join(', ')}`,
       schema: topicPlanSchema,
       temperature: 0.3,
+      // Up to 12 skills with 3-8 subtopics each: as long as a quiz, so allow the same room.
+      maxTokens: 12000,
     },
     { topics: [] },
   );

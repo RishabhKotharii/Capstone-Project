@@ -1,0 +1,28 @@
+%% Fig. 1 - Layered architecture. Export as fig1-architecture.png (full page width).
+%%{init: {"flowchart": {"wrappingWidth": 520, "nodeSpacing": 25, "rankSpacing": 45}}}%%
+flowchart TB
+  subgraph L1["Client layer"]
+    UI["React 18 PWA (Vite, Redux Toolkit, React Router) — Overview · Profile · Job descriptions · Resume studio · Mock interview · Revision lab · Prep roadmap · Role fit · Project ideas"]
+  end
+  subgraph L2["API layer (Node.js / Express)"]
+    API["REST API — JWT authentication · Zod validation · Helmet · rate limits: 200 req/IP, 40 AI req/user, 10 sign-ins per 15 min"]
+  end
+  subgraph L3["Service modules"]
+    M["Profile · JD analysis · Resume tailoring and review · Mock interview · Quiz · Roadmap planner · Role fit · Project ideas · Dashboard"]
+  end
+  subgraph L4["AI and NLP layer"]
+    direction LR
+    NLP["FastAPI skill service — 475 skills, 205 aliases — /extract-skills, /canonicalize"]
+    GW["LLM gateway — JSON schema · validation + one correction · cache · labelled rule-based fallback"]
+    OR[("OpenRouter API (model = OPENROUTER_MODEL)")]
+    GW -- "chat/completions" --> OR
+  end
+  subgraph L5["Data layer (MongoDB)"]
+    DB[("users · profiles · jobdescriptions · resumes · questions · quizattempts · interviewsessions · roadmaps · rolefits · projectrecs · llmcaches (30-day TTL)")]
+  end
+  UI -- "HTTPS / JSON" --> API
+  API --> M
+  M -- "skill extraction, canonical names" --> NLP
+  M -- "AI tasks" --> GW
+  M --> DB
+  GW -- "cache" --> DB

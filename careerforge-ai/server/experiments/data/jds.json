@@ -1,0 +1,125 @@
+{
+  "note": "Constructed for the CareerForge AI evaluation. Company names are fictional. Formats vary on purpose: some postings separate required and preferred skills, others are plain prose.",
+  "jds": [
+    {
+      "id": "jd01",
+      "company": "Northwind Analytics",
+      "roleTitle": "Frontend Developer Intern",
+      "text": "Northwind Analytics is hiring a Frontend Developer Intern for our dashboard team (6 months, Pune).\n\nWhat you will do:\n- Build reusable React components for customer-facing analytics dashboards.\n- Turn Figma designs into responsive, accessible pages.\n- Integrate REST APIs and handle loading and error states.\n- Write unit tests and fix UI bugs reported by QA.\n\nRequirements:\n- Strong JavaScript (ES6+), HTML5 and CSS3.\n- Hands-on experience with React and component state management (Redux or Context).\n- Familiarity with Git and pull-request based workflows.\n\nNice to have:\n- TypeScript.\n- Experience with charting libraries such as D3.js or Recharts.\n- Basic knowledge of web accessibility (WCAG)."
+    },
+    {
+      "id": "jd02",
+      "company": "Bluepeak Systems",
+      "roleTitle": "Backend Developer Intern",
+      "text": "Bluepeak Systems builds logistics software used by mid-size warehouses. As a Backend Developer Intern you will design and implement REST APIs in Node.js and Express, model data in MongoDB, and write integration tests. You will work with senior engineers on authentication with JWT, input validation and API documentation. Candidates must be comfortable with JavaScript, Node.js, Express.js, MongoDB and Git, and should understand HTTP, status codes and basic data structures. Exposure to Docker, Redis caching or message queues such as RabbitMQ is a plus. Final-year B.Tech/B.E. students in Computer Science or IT are preferred."
+    },
+    {
+      "id": "jd03",
+      "company": "Corvexa Labs",
+      "roleTitle": "Software Development Engineer I (Full Stack)",
+      "text": "Role: SDE-1, Full Stack\nLocation: Bengaluru (hybrid)\n\nResponsibilities\n* Own features end to end across a React front end and a Java Spring Boot back end.\n* Design relational schemas in PostgreSQL and write efficient SQL queries.\n* Participate in code reviews, design discussions and on-call rotations.\n* Write unit and integration tests with JUnit and Jest.\n\nMust have\n* Strong fundamentals in data structures, algorithms and object-oriented programming.\n* Java, Spring Boot, React, SQL.\n* Understanding of REST API design.\n\nGood to have\n* AWS (EC2, S3, RDS).\n* Docker and CI/CD pipelines (GitHub Actions or Jenkins).\n* Experience with Kafka."
+    },
+    {
+      "id": "jd04",
+      "company": "Tessaline Retail",
+      "roleTitle": "Data Analyst Intern",
+      "text": "Tessaline Retail is looking for a Data Analyst Intern to support the category management team. You will clean and analyse sales data, build weekly dashboards in Power BI, and present findings to business stakeholders. Day to day you will write SQL queries against our data warehouse, use Python (pandas, NumPy) for analysis, and maintain Excel reports. Required: SQL, Python, pandas, Microsoft Excel, data visualization and basic statistics (hypothesis testing, regression). Preferred: Tableau, A/B testing experience, and familiarity with Google BigQuery. Strong communication skills are essential because you will explain insights to non-technical teams."
+    },
+    {
+      "id": "jd05",
+      "company": "Quillon AI",
+      "roleTitle": "Machine Learning Engineer Intern",
+      "text": "About the internship\nQuillon AI builds document-understanding models for insurance companies. Interns join the applied ML team.\n\nYou will:\n1. Train and evaluate classification and extraction models in PyTorch.\n2. Prepare datasets, write data pipelines and track experiments.\n3. Deploy models behind a FastAPI service.\n\nYou must have: Python, machine learning fundamentals (bias-variance, cross-validation, evaluation metrics), PyTorch or TensorFlow, NumPy and pandas, and Git.\nIt would be great if you also know: Natural Language Processing, Hugging Face Transformers, Docker, and MLflow.\nA course project or Kaggle competition involving model training is expected."
+    },
+    {
+      "id": "jd06",
+      "company": "Stratosync Cloud",
+      "roleTitle": "DevOps Engineer Intern",
+      "text": "Stratosync Cloud runs managed Kubernetes clusters for SaaS companies. The DevOps intern will automate infrastructure with Terraform, maintain CI/CD pipelines in GitHub Actions, containerise services with Docker, and help operate Kubernetes deployments. You will also write Bash and Python scripts, improve monitoring dashboards in Prometheus and Grafana, and document runbooks. Required skills: Linux, Bash scripting, Docker, Kubernetes basics, Git, and networking fundamentals (DNS, TCP/IP, load balancing). Good to have: Terraform, AWS or Azure, Ansible, and Helm. Students who have run their own servers or homelab projects are encouraged to apply."
+    },
+    {
+      "id": "jd07",
+      "company": "Mintleaf Payments",
+      "roleTitle": "Android Developer Intern",
+      "text": "Mintleaf Payments is hiring an Android Developer Intern to work on our consumer payments app (2M+ users).\n\nResponsibilities:\n- Build new screens in Kotlin using Jetpack Compose.\n- Consume REST APIs with Retrofit and persist data with Room.\n- Follow MVVM architecture and write unit tests.\n- Investigate crashes and performance issues.\n\nRequirements: Kotlin, Android SDK, Jetpack Compose or XML layouts, MVVM, REST APIs, Git.\nPreferred: Java, Firebase, Coroutines and Flow, experience publishing an app on the Play Store."
+    },
+    {
+      "id": "jd08",
+      "company": "Verity QA Services",
+      "roleTitle": "QA Automation Engineer Trainee",
+      "text": "We are looking for a QA Automation Engineer Trainee who enjoys breaking software. You will design test cases from requirements, automate web UI tests with Selenium WebDriver in Java, build API test suites with Postman and REST Assured, and report defects in Jira. You will run regression suites in our Jenkins pipeline and help improve test coverage. Must have: Java, Selenium, software testing fundamentals (test case design, boundary value analysis, regression testing), SQL for data validation, and Git. Nice to have: TestNG or JUnit, Cucumber (BDD), performance testing with JMeter, and ISTQB Foundation certification."
+    },
+    {
+      "id": "jd09",
+      "company": "Arcwell Technologies",
+      "roleTitle": "Cloud Support Associate",
+      "text": "Position: Cloud Support Associate (Graduate hire, 2025/2026 batch)\n\nArcwell Technologies provides 24x7 cloud operations for enterprise customers. As a Cloud Support Associate you will troubleshoot customer issues on AWS, including EC2 instances, VPC networking, IAM permissions and S3 storage, and escalate complex cases to engineering.\n\nRequired:\n- Linux administration and command-line troubleshooting.\n- Computer networking: TCP/IP, DNS, HTTP, subnets and routing.\n- AWS fundamentals.\n- Clear written communication for customer tickets.\n\nPreferred:\n- AWS Certified Cloud Practitioner or Solutions Architect Associate.\n- Python or Bash scripting.\n- Experience with Windows Server.\n\nRotational shifts apply."
+    },
+    {
+      "id": "jd10",
+      "company": "Sentinelweave Security",
+      "roleTitle": "Cybersecurity Analyst Intern",
+      "text": "Sentinelweave Security operates a security operations centre (SOC) for banks and hospitals. Interns monitor alerts in our SIEM (Splunk), triage incidents, analyse logs and phishing emails, and help write incident reports. You will also assist with vulnerability scans using Nessus and track remediation. We expect knowledge of computer networks (OSI model, TCP/IP, common ports and protocols), operating systems (Windows and Linux), basic cryptography, and the OWASP Top 10. Familiarity with Wireshark, Nmap and Python scripting is preferred, as is a CTF or TryHackMe profile. Certifications such as CompTIA Security+ are a plus but not required."
+    },
+    {
+      "id": "jd11",
+      "company": "Ferrovolt Automotive",
+      "roleTitle": "Embedded Software Intern",
+      "text": "Ferrovolt Automotive develops battery management systems for electric two-wheelers. The Embedded Software Intern will write and test firmware in C for ARM Cortex-M microcontrollers, implement drivers for peripherals such as UART, SPI, I2C and CAN, and debug on hardware using JTAG and oscilloscopes.\n\nRequired: C programming, microcontrollers, embedded systems fundamentals, digital electronics, and operating systems concepts (interrupts, scheduling).\nPreferred: FreeRTOS, C++, MISRA C guidelines, Python for test automation, and experience with STM32 boards.\n\nECE, EEE and CS students with hands-on hardware projects are welcome to apply."
+    },
+    {
+      "id": "jd12",
+      "company": "Lumenridge Data",
+      "roleTitle": "Data Engineer Intern",
+      "text": "Lumenridge Data builds data platforms for e-commerce brands. As a Data Engineer Intern, you will build batch and streaming pipelines, model data in our warehouse and improve data quality checks.\n\nKey skills required: Python, SQL, Apache Spark (PySpark), data modeling (star and snowflake schemas), ETL pipelines, and Git.\nGood to have: Apache Airflow, Apache Kafka, Snowflake or BigQuery, dbt, and AWS (S3, Glue).\n\nYou will work closely with analysts, so clear documentation and communication matter."
+    },
+    {
+      "id": "jd13",
+      "company": "Orbitrix Consulting",
+      "roleTitle": "Graduate Engineer Trainee (Software)",
+      "text": "Orbitrix Consulting is recruiting Graduate Engineer Trainees from the 2026 batch for client software projects. Selected candidates go through a 12-week training programme and are then placed in Java, .NET or testing teams. The selection process includes an online test on aptitude, programming and core computer science subjects, followed by technical and HR interviews. Candidates must have strong fundamentals in at least one programming language (C, C++, Java or Python), data structures and algorithms, object-oriented programming, database management systems and SQL, operating systems, and computer networks. Good communication skills and willingness to relocate are required. Minimum 60% throughout academics with no active backlogs."
+    },
+    {
+      "id": "jd14",
+      "company": "Kestrelbay Fintech",
+      "roleTitle": "Java Backend Developer",
+      "text": "Kestrelbay Fintech is looking for an entry-level Java Backend Developer to join the lending platform team.\n\nWhat you'll do\n- Build microservices with Java 17 and Spring Boot.\n- Design REST APIs and integrate with third-party credit bureaus.\n- Write SQL and optimise queries on MySQL.\n- Add unit tests with JUnit and Mockito.\n\nWhat we need\n- Java, Spring Boot, Hibernate/JPA, MySQL, REST APIs, Git, and solid object-oriented design.\n- Understanding of multithreading and exception handling.\n\nBonus points\n- Microservices patterns, Docker, Kafka, Redis, and exposure to AWS."
+    },
+    {
+      "id": "jd15",
+      "company": "Pinehollow Software",
+      "roleTitle": "Python Developer Intern",
+      "text": "Pinehollow Software builds internal tools for hospitals. Our Python Developer Intern will build REST APIs with Django and Django REST Framework, write background jobs with Celery, and maintain PostgreSQL schemas. You will also write automated tests with pytest and help migrate legacy scripts. Requirements: Python, Django, REST APIs, PostgreSQL, SQL, Git, and an understanding of object-oriented programming. Nice to have: Celery, Redis, Docker, Linux, and basic front-end skills in HTML and CSS. Please share a GitHub link with at least one Python project."
+    },
+    {
+      "id": "jd16",
+      "company": "Halcyon Streams",
+      "roleTitle": "Site Reliability Engineering Intern",
+      "text": "Halcyon Streams runs a video streaming platform for regional-language content. The SRE intern will help keep the platform fast and available: improve alerting and dashboards, investigate latency incidents, automate toil with Go or Python, and run load tests before big releases.\n\nRequired:\n- Linux and operating systems fundamentals (processes, memory, file systems).\n- Computer networking (TCP, HTTP, CDN concepts).\n- Programming in Python or Go.\n- Git.\n\nPreferred:\n- Kubernetes, Prometheus, Grafana, and Terraform.\n- Understanding of SLOs and incident management.\n\nOn-call shadowing is part of the internship."
+    },
+    {
+      "id": "jd17",
+      "company": "Granitepath Bank",
+      "roleTitle": "Database Administrator Trainee",
+      "text": "Granitepath Bank's technology division is hiring a Database Administrator Trainee. You will assist in installing, configuring and monitoring Oracle and PostgreSQL databases, scheduling backups, testing restores and tuning slow queries. You will also manage user access and follow audit and compliance procedures. Mandatory skills: SQL, database management systems concepts (normalization, indexing, transactions, ACID), PostgreSQL or Oracle, and Linux. Desirable: PL/SQL, shell scripting, performance tuning, and exposure to replication and high availability. Attention to detail and documentation discipline are essential in a regulated environment."
+    },
+    {
+      "id": "jd18",
+      "company": "Wrenfield Labs",
+      "roleTitle": "iOS Developer Intern",
+      "text": "Join Wrenfield Labs as an iOS Developer Intern and help build our fitness coaching app.\n\nYou will:\n- Develop features in Swift using SwiftUI.\n- Integrate HealthKit and REST APIs.\n- Write unit and UI tests with XCTest.\n- Work with designers on animations and accessibility.\n\nYou should know: Swift, SwiftUI or UIKit, iOS SDK, REST APIs, Git, and object-oriented programming.\nNice extras: Combine, Core Data, Firebase, and an app on the App Store or TestFlight.\n\nA Mac will be provided."
+    },
+    {
+      "id": "jd19",
+      "company": "Copperline Media",
+      "roleTitle": "Full Stack Developer Intern (MERN)",
+      "text": "Copperline Media is a digital publishing startup. We need a Full Stack Developer Intern to build our content management system on the MERN stack. You will create React pages for editors, build Node.js and Express APIs, design MongoDB collections, and deploy to the cloud. Required skills: JavaScript, React, Node.js, Express.js, MongoDB, HTML, CSS, REST APIs and Git. Preferred skills: TypeScript, Next.js, Tailwind CSS, Docker, and AWS or Vercel deployment experience. We value people who have shipped side projects, so include links to anything you have built."
+    },
+    {
+      "id": "jd20",
+      "company": "Saffronlake Analytics",
+      "roleTitle": "Business Intelligence Developer",
+      "text": "Saffronlake Analytics is hiring an entry-level Business Intelligence Developer for its healthcare analytics practice.\n\nResponsibilities\n- Build and maintain Tableau and Power BI dashboards for hospital operations.\n- Write complex SQL (joins, window functions, CTEs) on SQL Server.\n- Design data models and KPIs with business stakeholders.\n- Automate data refreshes and validate report accuracy.\n\nRequired\n- SQL, data modeling, Tableau or Power BI, Microsoft Excel, and data visualization best practices.\n\nPreferred\n- Python, SSIS or another ETL tool, Azure, and knowledge of healthcare data standards.\n\nStrong communication and stakeholder management skills are required."
+    }
+  ]
+}

@@ -15,12 +15,22 @@ async function difficultyFor(userId, jdId, subject) {
     .sort({ submittedAt: -1 })
     .limit(3)
     .lean();
-  return difficultyFromScores(recent.map((a) => a.score));
+  return difficultyFromScores(
+    recent.map((a) => a.score),
+    recent[0]?.difficulty,
+  );
 }
-// Adaptive rule: mean of the last (up to) three quiz scores, in percent.
-export function difficultyFromScores(scores) {
+/**
+ * Adaptive rule on the mean of the last (up to) three quiz scores, in percent.
+ * Hysteresis: a learner promoted to hard stays there until the mean drops below 70,
+ * and a learner on easy needs 65 to move up, so levels do not flip back and forth.
+ * Without a current level it is the plain rule: >= 85 hard, < 50 easy, else medium.
+ */
+export function difficultyFromScores(scores, current = 'medium') {
   if (!scores.length) return 'medium';
   const accuracy = scores.reduce((sum, s) => sum + s, 0) / scores.length;
+  if (current === 'hard') return accuracy >= 70 ? 'hard' : accuracy >= 50 ? 'medium' : 'easy';
+  if (current === 'easy') return accuracy >= 85 ? 'hard' : accuracy >= 65 ? 'medium' : 'easy';
   return accuracy >= 85 ? 'hard' : accuracy < 50 ? 'easy' : 'medium';
 }
 function rankByRelevance(questions, skills) {
@@ -74,6 +84,8 @@ ${
 }`,
     schema: generatedQuestionsSchema,
     temperature: 0.6,
+    // 13+ questions with explanations exceed 4,000 output tokens (measured in ai-eval A3).
+    maxTokens: 12000,
     cache: false,
   });
   const candidates = data.questions
