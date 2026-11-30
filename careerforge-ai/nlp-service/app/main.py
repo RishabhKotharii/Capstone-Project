@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from pydantic import BaseModel, Field
-from app.taxonomy import TAXONOMY, normalized_matches
+from app.taxonomy import TAXONOMY, canonical_skill, normalized_matches
 
 try:
     import spacy
@@ -44,3 +44,12 @@ def health():
 @app.post("/extract-skills")
 def extract(body: TextBody):
     return {"skills": matches(body.text)}
+
+
+class SkillsBody(BaseModel):
+    skills: list[str] = Field(max_length=300)
+
+
+@app.post("/canonicalize")
+def canonicalize(body: SkillsBody):
+    return {"skills": [{"input": s, "canonical": canonical_skill(s)} for s in body.skills]}

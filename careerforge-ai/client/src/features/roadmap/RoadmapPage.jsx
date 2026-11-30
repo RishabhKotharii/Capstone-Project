@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api, errorMessage } from '../../lib/api.js';
+import { AiNotice } from '../../components/ai/AiNotice.jsx';
+// Calendar dates in the student's own timezone (toISOString would use UTC).
 const datePlus = (n) => {
   const d = new Date();
   d.setDate(d.getDate() + n);
-  return d.toISOString().slice(0, 10);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
+const MAX_PLAN_DAYS = 180;
 const labels = {
   revise: 'Review',
   quiz: 'Quiz practice',
@@ -38,13 +41,14 @@ export function RoadmapPage() {
     api
       .get(`/api/roadmap/for-jd/${jdId}`)
       .then((r) => {
-        if (alive) {
-          setRoadmap(r.data.roadmap);
+        if (!alive) return;
+        setRoadmap(r.data.roadmap);
+        if (r.data.roadmap) {
           setDate(new Date(r.data.roadmap.recruitmentDate).toISOString().slice(0, 10));
           setHours(r.data.roadmap.hoursPerDay);
         }
       })
-      .catch(() => alive && setRoadmap(null));
+      .catch((e) => alive && setError(errorMessage(e)));
     return () => {
       alive = false;
     };
@@ -54,12 +58,21 @@ export function RoadmapPage() {
     return tasks.length ? Math.round((tasks.filter((t) => t.done).length / tasks.length) * 100) : 0;
   }, [roadmap]);
   async function generate() {
+    const done = roadmap?.days?.flatMap((d) => d.tasks).filter((t) => t.done).length || 0;
+    if (
+      done &&
+      !window.confirm(
+        `Regenerating replaces your current plan and clears ${done} completed task${done === 1 ? '' : 's'}. Continue?`,
+      )
+    )
+      return;
     setBusy(true);
     setError('');
     try {
       const r = await api.post('/api/roadmap/generate', {
         jdId,
-        recruitmentDate: new Date(`${date}T23:59:59`),
+        recruitmentDate: date,
+        timezoneOffset: new Date().getTimezoneOffset(),
         hoursPerDay: Number(hours),
       });
       setRoadmap(r.data.roadmap);
@@ -95,7 +108,8 @@ export function RoadmapPage() {
           <span className="eyebrow">A PLAN THAT FITS YOUR TIMELINE</span>
           <h1>Preparation roadmap</h1>
           <p className="muted">
-            A deterministic daily plan prioritizes profile gaps and areas to practice.
+            A daily plan that puts your weakest required skills first, with AI-planned study topics
+            for each skill.
           </p>
         </div>
       </div>
@@ -120,6 +134,7 @@ export function RoadmapPage() {
                 type="date"
                 required
                 min={datePlus(1)}
+                max={datePlus(MAX_PLAN_DAYS)}
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
               />
@@ -135,12 +150,13 @@ export function RoadmapPage() {
               </select>
             </label>
             <button className="button primary" disabled={busy}>
-              {busy ? 'Planning…' : roadmap ? 'Regenerate plan' : 'Create my roadmap'}{' '}
+              {busy ? 'Planning with AI…' : roadmap ? 'Regenerate plan' : 'Create my roadmap'}{' '}
               <span>→</span>
             </button>
           </form>
           {roadmap && (
             <>
+              <AiNotice ai={roadmap.planSource} />
               <section className="surface-card roadmap-progress">
                 <div>
                   <span className="card-kicker">YOUR PREP PROGRESS</span>
@@ -187,7 +203,15 @@ export function RoadmapPage() {
                             {labels[t.type] || t.type} · {t.minutes} min
                           </span>
                           <b>{t.title}</b>
-                          <small>{t.topic}</small>
+                          <small>
+                            {t.topic}
+                            {t.detail && <span className="task-detail">{t.detail}</span>}
+                            {t.resources?.length > 0 && (
+                              <span className="task-resources">
+                                Resources: {t.resources.join(' · ')}
+                              </span>
+                            )}
+                          </small>
                         </label>
                       ))}
                     </div>

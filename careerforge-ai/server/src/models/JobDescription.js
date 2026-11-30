@@ -6,13 +6,20 @@ const schema = new mongoose.Schema(
     roleTitle: { type: String, default: 'Untitled role' },
     rawText: { type: String, required: true },
     parsed: {
+      roleSummary: { type: String, default: '' },
       mustHaveSkills: [String],
       niceToHaveSkills: [String],
       responsibilities: [String],
       keywords: [String],
       seniority: { type: String, default: 'unspecified' },
     },
-    embedding: [Number],
+    analysis: {
+      source: { type: String, enum: ['ai', 'fallback'], default: 'fallback' },
+      code: String,
+      message: String,
+      model: String,
+      analyzedAt: Date,
+    },
   },
   { timestamps: true },
 );

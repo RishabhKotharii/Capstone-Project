@@ -15,8 +15,3 @@ export const register = async (req, res) =>
   res.status(201).json(await service.register(parse(registerSchema, req.body)));
 export const login = async (req, res) =>
   res.json(await service.login(parse(loginSchema, req.body)));
-export const me = (req, res) => res.json({ user: { id: req.user.sub, email: req.user.email } });
-export const google = (_req, res) =>
-  res.status(501).json({
-    error: { code: 'NOT_CONFIGURED', message: 'Google OAuth is not configured in Phase 0' },
-  });

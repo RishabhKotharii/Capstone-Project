@@ -509,6 +509,7 @@ export function makeQuestionBank() {
           text: v.text,
           options: v.options,
           answer: v.answer,
+          explanation: `${item.concept} is ${item.definition}.`,
           tags: [...new Set([...item.tags, ...skillTags[subject]])],
         });
       }

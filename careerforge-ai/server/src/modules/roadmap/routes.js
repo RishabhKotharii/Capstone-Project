@@ -5,6 +5,5 @@ export const roadmapRoutes = Router();
 roadmapRoutes.use(requireAuth);
 roadmapRoutes.post('/generate', controller.generate);
 roadmapRoutes.get('/for-jd/:jdId', controller.getForJd);
-roadmapRoutes.get('/:id', controller.get);
 roadmapRoutes.patch('/:id/task/:taskId', controller.task);
 roadmapRoutes.post('/:id/recompute', controller.recompute);

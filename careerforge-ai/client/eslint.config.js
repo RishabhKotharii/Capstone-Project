@@ -9,7 +9,6 @@ export default [
         window: 'readonly',
         document: 'readonly',
         navigator: 'readonly',
-        MediaRecorder: 'readonly',
         setInterval: 'readonly',
         clearInterval: 'readonly',
         localStorage: 'readonly',

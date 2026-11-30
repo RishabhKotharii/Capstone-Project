@@ -4,7 +4,6 @@ const userSchema = new mongoose.Schema(
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     passwordHash: { type: String, required: true },
     name: { type: String, required: true },
-    googleId: { type: String, sparse: true },
   },
   { timestamps: true },
 );

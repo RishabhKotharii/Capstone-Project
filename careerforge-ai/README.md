@@ -1,10 +1,10 @@
 # CareerForge AI
 
-A JD-centered recruitment preparation app for students. It combines a React PWA, Express API, MongoDB, and a FastAPI/spaCy skills service. **The default configuration is free and key-free:** AI requests use validated mock responses and there are no paid API calls unless someone deliberately changes the provider configuration.
+A JD-centered recruitment preparation app for students. It combines a React PWA, Express API, MongoDB, and a FastAPI/spaCy skills service. AI features (JD analysis, interview questions and grading, role-skill quizzes, resume tailoring and review, role fit, project ideas, and roadmap topic plans) run through [OpenRouter](https://openrouter.ai). The model is chosen with the `OPENROUTER_MODEL` environment variable (the template uses the free `particle-ai/particle-1:free`). Without an API key and model the app still works in a basic rule-based mode, and every AI-backed result says whether it came from the AI or the fallback.
 
 ## Product status
 
-Phases 0–3 are implemented: authentication and profile builder; JD parsing, factual ATS resume PDFs, and uploaded PDF resume evaluation against a selected JD; seeded interview and quiz practice; deterministic roadmaps; role fit, project recommendations, and a target-role dashboard. Phase 4 hardening adds automated coverage, request limits, local/free fallback behavior, diagrams, and configuration templates. Deployment templates are included for future use; this project has not been deployed.
+Implemented: authentication and profile builder; AI JD analysis with editable skills; AI-tailored, fact-checked ATS resume PDFs and AI review of uploaded resumes; AI mock interviews with rubric grading, resumable sessions, history, and printable reports; role-skill and core-CS quizzes; AI-planned roadmaps; role fit and project recommendations; and a target-role dashboard. Saved results reload when you return to a page, and deleting a target role removes everything prepared for it. Deployment templates are included for future use; this project has not been deployed.
 
 ## Architecture
 
@@ -15,13 +15,10 @@ flowchart LR
  API --> NLP[FastAPI + spaCy + 475-skill taxonomy]
  API --> Gateway[Zod-validated LLM gateway]
  Gateway --> Cache[(Mongo LLM cache)]
- Gateway --> Mock[Default deterministic mock]
- Gateway -. Optional free quota / local .-> Providers[Gemini · Groq · Ollama]
- API --> Vector[VectorStore interface]
- Vector --> Atlas[Atlas Vector Search adapter]
- Vector --> Cosine[Local deterministic cosine fallback]
+ Gateway --> OpenRouter[OpenRouter · OPENROUTER_MODEL]
+ Gateway -. unavailable .-> Rules[Labelled rule-based fallback]
  API --> PDF[PDFKit]
- Browser --> Speech[Web Speech · MediaRecorder · typed input]
+ Browser --> Speech[Web Speech · typed input]
 ```
 
 See [the architecture, use-case, activity, and class diagrams](docs/diagrams.md) and [API reference](docs/API.md).
@@ -42,19 +39,15 @@ From the repository root:
 cp .env.example .env
 ```
 
-Set `JWT_SECRET` to a private random value at least 16 characters long. Keep `LLM_PROVIDER=mock` and leave the optional provider keys blank for the key-free configuration. Start the services:
+Set `JWT_SECRET` to a private random value (at least 32 characters; production refuses the development default). To enable AI features set `OPENROUTER_API_KEY` to a key from <https://openrouter.ai/keys> and `OPENROUTER_MODEL` to an OpenRouter model id; leave either blank for basic mode. Start the services:
 
 ```bash
 docker compose up --build
 ```
 
-In a second terminal, seed the practice bank:
+The API seeds the shared practice question bank automatically on first start.
 
-```bash
-docker compose exec server npm run seed
-```
-
-Open <http://localhost:5173>. The API health endpoint is <http://localhost:4000/health>; the NLP health endpoint is <http://localhost:8001/health>. MongoDB is published at `localhost:27017`.
+Open <http://localhost:5173>. The API health endpoint is <http://localhost:4000/health> (returns 503 if MongoDB is unreachable); the NLP health endpoint is <http://localhost:8001/health>. MongoDB is published at `localhost:27017`.
 
 To stop the services, press Ctrl+C or run `docker compose down`. The named `mongo_data` volume retains local user data and seeded questions. `docker compose down -v` deletes that local database volume.
 
@@ -93,35 +86,32 @@ The service loads `en_core_web_sm` if installed, otherwise it uses a blank Engli
 
 Copy `.env.example` to `.env`. `server/.env.example` and `client/.env.example` document each service’s settings. Never commit `.env` or API keys.
 
-| Variable                                           | Default                     | Purpose                                                                    |
-| -------------------------------------------------- | --------------------------- | -------------------------------------------------------------------------- |
-| `NODE_ENV`                                         | `development`               | Node environment                                                           |
-| `PORT`                                             | `4000`                      | Express listen port                                                        |
-| `CLIENT_ORIGIN`                                    | `http://localhost:5173`     | CORS allowlist                                                             |
-| `MONGODB_URI`                                      | local Community DB          | Mongo connection                                                           |
-| `JWT_SECRET`                                       | development placeholder     | Replace with a private 16+ character value                                 |
-| `JWT_EXPIRES_IN`                                   | `7d`                        | Access token lifetime                                                      |
-| `LLM_PROVIDER`                                     | `mock`                      | `mock`, `ollama`, or an explicitly configured free-quota provider          |
-| `GEMINI_API_KEY`, `GEMINI_MODEL`                   | blank / configured default  | Optional Google AI Studio free quota; key is never needed in mock mode     |
-| `GROQ_API_KEY`, `GROQ_MODEL`, `GROQ_WHISPER_MODEL` | blank / configured defaults | Optional Groq free quota; used only when explicitly configured             |
-| `OLLAMA_BASE_URL`, `OLLAMA_MODEL`                  | local Ollama                | Optional locally run open model; no API key                                |
-| `NLP_SERVICE_URL`                                  | `http://localhost:8000`     | Internal FastAPI service URL                                               |
-| `ATLAS_VECTOR_INDEX`                               | blank                       | Optional Atlas Vector Search index; local cosine fallback works without it |
-| `VITE_API_URL`                                     | `http://localhost:4000`     | API URL used by the browser client                                         |
+| Variable                                    | Default                  | Purpose                                                                    |
+| ------------------------------------------- | ------------------------ | -------------------------------------------------------------------------- |
+| `NODE_ENV`                                  | `development`            | Node environment                                                           |
+| `PORT`                                      | `4000`                   | Express listen port                                                        |
+| `CLIENT_ORIGIN`                             | `http://localhost:5173`  | CORS allowlist                                                             |
+| `MONGODB_URI`                               | local Community DB       | Mongo connection                                                           |
+| `JWT_SECRET`                                | development placeholder  | Private random value; production requires 32+ characters                   |
+| `JWT_EXPIRES_IN`                            | `7d`                     | Access token lifetime                                                      |
+| `OPENROUTER_API_KEY`                        | blank                    | OpenRouter key; blank runs basic rule-based mode                           |
+| `OPENROUTER_MODEL`                          | none (required for AI)   | OpenRouter model id, e.g. `particle-ai/particle-1:free`; needs JSON output |
+| `OPENROUTER_TIMEOUT_MS`                     | `60000`                  | Per-request AI timeout                                                     |
+| `OPENROUTER_APP_URL`, `OPENROUTER_APP_NAME` | blank / `CareerForge AI` | Optional attribution headers shown on your OpenRouter dashboard            |
+| `NLP_SERVICE_URL`                           | `http://localhost:8000`  | Internal FastAPI service URL                                               |
+| `VITE_API_URL`                              | `http://localhost:4000`  | API URL used by the browser client                                         |
 
-The server limits authenticated AI-backed requests to 40 per user every 15 minutes. The app also has a general API request limit. LLM results are schema-validated, cached in MongoDB for 30 days, retried once for invalid JSON, and fall back to deterministic mock output when a provider is unavailable. Mock mode never sends candidate data to a remote model. Optional free-quota providers can have changing limits; keep their keys blank to ensure no provider calls.
+The server limits authenticated AI-backed requests to 40 per user every 15 minutes. The app also has a general API request limit. AI results are validated against a JSON schema (sent to the model as structured output), retried once with the validation error when invalid, and cached in MongoDB for 30 days where repeat answers are useful. When the AI is unavailable, rate-limited, or not configured, features return a clearly labelled rule-based result instead of failing. User text sent to the model is fenced as untrusted data. Uploaded resume text is sent to OpenRouter for the written review but is never stored or cached.
 
-### Vector search choice
+**Free-tier limits.** OpenRouter's free models are rate limited per minute and per day (the daily cap is higher once an account has bought credits); check OpenRouter's current documentation. Typical usage: adding a JD is 1 request, a mock interview is 1 + one per answer, a role-skill quiz is 2, a resume, role-fit analysis, project refresh, or new roadmap is 1 each. The dashboard and practice-driven roadmap updates make no AI calls.
 
-Local role similarity uses a deterministic 256-dimensional hashed-token vector with cosine scoring; this requires no model download, key, or network service. The `VectorStore` interface has an Atlas Vector Search adapter and automatically falls back to local cosine when no index is configured or the Atlas query is unavailable.
-
-To use Atlas Vector Search later, create a Vector Search index on the `jobdescriptions` collection with a `vector` field named `embedding` (dimensions `256`, similarity `cosine`) and a `filter` field named `userId`. Set the index name in `ATLAS_VECTOR_INDEX`. This optional path does not affect local development.
+Voice answers use the browser's built-in speech recognition (Chrome, Edge, Safari); other browsers use typed answers.
 
 ## First-use workflow
 
 1. Create an account and fill in **My profile** with your real experience.
 2. Add a target role in **Job descriptions** and select it in the top bar.
-3. In **Resume studio**, either generate a factual resume from your profile or upload a text-based PDF to review its required-skill match against the selected JD. Uploaded resumes are processed in memory and are not saved; scanned PDFs requiring OCR are unsupported.
+3. In **Resume studio**, either generate a factual resume from your profile or upload a text-based PDF to review its required-skill match against the selected JD. Uploaded resumes are processed in memory and are not saved (their text is sent to OpenRouter for the written review); scanned PDFs requiring OCR are unsupported.
 4. Try **Mock interview** and **Revision lab**.
 5. Create a **Preparation roadmap**, inspect **Role fit**, and explore **Project ideas**.
 6. Return to the dashboard for a target-specific summary.
@@ -135,7 +125,7 @@ npm run dev                 # API and client together (MongoDB and NLP run separ
 npm run lint                # ESLint for server and client
 npm test                    # Jest + Supertest API/integration suite
 npm run test:algorithms     # deterministic algorithm tests without a database server
-npm run seed                # seed local MongoDB with 240 MCQs and 40 interview prompts
+npm run seed                # reseed the shared bank (240 MCQs, 40 prompts); the API also does this on startup
 npm run build               # production client build
 ```
 
@@ -152,4 +142,4 @@ GitHub Actions runs Prettier, ESLint, API tests, the client build, and NLP tests
 
 ## Future deployment templates (not deployed)
 
-No deployment has been performed. The root `vercel.json` describes the static Vite client build; `render.yaml` describes free-plan Docker services for the API and NLP service. Before using them, create a free MongoDB database if needed and configure `MONGODB_URI`, a secret `JWT_SECRET`, `CLIENT_ORIGIN`, and Vercel’s `VITE_API_URL`. Keep `LLM_PROVIDER=mock` for the key-free setup. Review each platform’s current free-tier terms before deploying; do not select a paid plan or enable billing.
+No deployment has been performed. The root `vercel.json` describes the static Vite client build; `render.yaml` describes free-plan Docker services for the API and NLP service. Before using them, create a free MongoDB database if needed and configure `MONGODB_URI`, a secret `JWT_SECRET`, `CLIENT_ORIGIN`, and Vercel’s `VITE_API_URL`. Set `OPENROUTER_API_KEY` (secret) and `OPENROUTER_MODEL` on the API service. Review each platform’s current free-tier terms before deploying; do not select a paid plan or enable billing.

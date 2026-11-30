@@ -5,9 +5,9 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { facts, makeQuestionBank, makeInterviewBank } from '../src/seed/questionBank.js';
 import { heuristicEvaluation, speechMetrics } from '../src/modules/interview/service.js';
 import { buildDays, weaknessScore } from '../src/modules/roadmap/service.js';
-import { roleFitScore, skillCoverage } from '../src/modules/rolefit/service.js';
+import { skillCoverage } from '../src/modules/rolefit/service.js';
 import { difficultyFromScores } from '../src/modules/quiz/service.js';
-import { vectorize, cosine } from '../src/services/vector/vectorStore.js';
+import { vectorize, cosine, roleFitScore } from './legacy.mjs';
 
 // Deterministic PRNG so every run produces identical numbers.
 let seed = 20261126;
@@ -28,9 +28,14 @@ const out = {};
 // Baseline: the mock grader shipped before this study (verbatim logic).
 function legacyEvaluation({ jd, transcript }) {
   const tokens = new Set(transcript.toLowerCase().match(/[a-z0-9+#.]+/g) || []);
-  const relevant = (jd.parsed.mustHaveSkills || []).filter((s) => tokens.has(s.toLowerCase())).length;
+  const relevant = (jd.parsed.mustHaveSkills || []).filter((s) =>
+    tokens.has(s.toLowerCase()),
+  ).length;
   const words = speechMetrics(transcript).wordCount;
-  const base = Math.max(2, Math.min(9, Math.round(4 + Math.min(words, 100) / 25 + (relevant ? 1 : 0))));
+  const base = Math.max(
+    2,
+    Math.min(9, Math.round(4 + Math.min(words, 100) / 25 + (relevant ? 1 : 0))),
+  );
   return {
     relevance: Math.min(10, base + (relevant ? 1 : 0)),
     accuracy: base,
@@ -40,9 +45,28 @@ function legacyEvaluation({ jd, transcript }) {
 }
 const overall = (e) => (e.relevance + e.accuracy + e.depth + e.clarity) / 4;
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
-const NON_ANSWERS = ["I don't know.", 'No idea, sorry.', 'I am not sure.', 'Pass.', 'I do not know about this.'];
-const WORDS = 'lorem ipsum dolor sit amet blorf quazz zibber nopqr vexil trundle maxo pell sorn'.split(' ');
-const jd = { parsed: { mustHaveSkills: ['Operating Systems', 'DBMS', 'SQL', 'Java', 'OOPs', 'Computer Networks', 'Linux'] } };
+const NON_ANSWERS = [
+  "I don't know.",
+  'No idea, sorry.',
+  'I am not sure.',
+  'Pass.',
+  'I do not know about this.',
+];
+const WORDS =
+  'lorem ipsum dolor sit amet blorf quazz zibber nopqr vexil trundle maxo pell sorn'.split(' ');
+const jd = {
+  parsed: {
+    mustHaveSkills: [
+      'Operating Systems',
+      'DBMS',
+      'SQL',
+      'Java',
+      'OOPs',
+      'Computer Networks',
+      'Linux',
+    ],
+  },
+};
 const all = Object.entries(facts).flatMap(([subject, items]) =>
   items.slice(0, 10).map((f) => ({ ...f, subject })),
 );
@@ -66,7 +90,10 @@ for (const [cat, make] of Object.entries(categories)) {
   const legacy = [];
   const proposed = [];
   all.forEach((f, i) => {
-    const question = { text: `Explain ${f.concept} and describe when you would use it.`, topic: f.topic };
+    const question = {
+      text: `Explain ${f.concept} and describe when you would use it.`,
+      topic: f.topic,
+    };
     const transcript = make(f, i);
     legacy.push(overall(legacyEvaluation({ jd, transcript })));
     proposed.push(overall(heuristicEvaluation({ jd, question, transcript })));
@@ -82,12 +109,18 @@ for (const [cat, make] of Object.entries(categories)) {
 // Pairwise ordering: does a complete answer outscore a non-answer/gibberish/off-topic one for the same question?
 const order = { legacy: 0, proposed: 0, total: 0 };
 all.forEach((f, i) => {
-  const question = { text: `Explain ${f.concept} and describe when you would use it.`, topic: f.topic };
+  const question = {
+    text: `Explain ${f.concept} and describe when you would use it.`,
+    topic: f.topic,
+  };
   const good = categories['on-topic, complete'](f, i);
   for (const bad of ['non-answer', 'gibberish', 'off-topic']) {
     const t = categories[bad](f, i);
     order.total++;
-    if (overall(legacyEvaluation({ jd, transcript: good })) > overall(legacyEvaluation({ jd, transcript: t })))
+    if (
+      overall(legacyEvaluation({ jd, transcript: good })) >
+      overall(legacyEvaluation({ jd, transcript: t }))
+    )
       order.legacy++;
     if (
       overall(heuristicEvaluation({ jd, question, transcript: good })) >
@@ -129,16 +162,23 @@ for (let s = 0; s < 1000; s++) {
   const daysAhead = 7 + Math.floor(rand() * 84);
   const hours = 1 + Math.floor(rand() * 8);
   const weaknesses = Object.fromEntries(
-    skills.map((k) =>
-      [k, weaknessScore({ quizAccuracy: rand(), interviewScore: rand(), jdImportance: rand(), profileGap: rand() < 0.5 ? 1 : 0 })],
-    ),
+    skills.map((k) => [
+      k,
+      weaknessScore({
+        quizAccuracy: rand(),
+        interviewScore: rand(),
+        jdImportance: rand(),
+        profileGap: rand() < 0.5 ? 1 : 0,
+      }),
+    ]),
   );
   const date = new Date();
   date.setUTCHours(0, 0, 0, 0);
   date.setUTCDate(date.getUTCDate() + daysAhead);
   const days = buildDays({ date, skills, hours, weaknesses });
   rm.scenarios++;
-  if (days.every((d) => d.tasks.reduce((a, t) => a + t.minutes, 0) === Math.round(hours * 60))) rm.budgetExact++;
+  if (days.every((d) => d.tasks.reduce((a, t) => a + t.minutes, 0) === Math.round(hours * 60)))
+    rm.budgetExact++;
   const firstDay = {};
   const minutes = {};
   days.forEach((d, di) =>
@@ -151,7 +191,13 @@ for (let s = 0; s < 1000; s++) {
   );
   rm.coverage.push(Object.keys(firstDay).length / skills.length);
   const sched = skills.filter((k) => firstDay[k] !== undefined);
-  if (sched.length >= 3) rm.rho.push(spearman(sched.map((k) => -weaknesses[k]), sched.map((k) => firstDay[k])));
+  if (sched.length >= 3)
+    rm.rho.push(
+      spearman(
+        sched.map((k) => -weaknesses[k]),
+        sched.map((k) => firstDay[k]),
+      ),
+    );
 }
 out.E2_roadmap = {
   scenarios: rm.scenarios,
@@ -191,19 +237,52 @@ for (const ability of [0.3, 0.5, 0.7, 0.9]) {
     meanAttemptToSettle: r2(mean(settle)),
   };
 }
-out.E3_adaptiveQuiz = { learnersPerAbility: 500, attempts: 10, questionsPerAttempt: 10, byAbility: quiz };
+out.E3_adaptiveQuiz = {
+  learnersPerAbility: 500,
+  attempts: 10,
+  questionsPerAttempt: 10,
+  byAbility: quiz,
+};
 
 // ---------------------------------------------------------------- E4 role fit
-const jdSkills = ['JavaScript', 'Node.js', 'Express.js', 'MongoDB', 'SQL', 'Docker', 'Git', 'REST API', 'React', 'AWS'];
+const jdSkills = [
+  'JavaScript',
+  'Node.js',
+  'Express.js',
+  'MongoDB',
+  'SQL',
+  'Docker',
+  'Git',
+  'REST API',
+  'React',
+  'AWS',
+];
 const jdText = `Backend developer. Build REST APIs with ${jdSkills.join(', ')}. Write tests and deploy services.`;
 const jdVec = vectorize(`Backend developer ${jdSkills.join(' ')} ${jdText}`);
-const fillers = ['Photoshop', 'Illustrator', 'Accounting', 'Marketing', 'Excel', 'Tally', 'Figma', 'SEO', 'Sales', 'Canva'];
+const fillers = [
+  'Photoshop',
+  'Illustrator',
+  'Accounting',
+  'Marketing',
+  'Excel',
+  'Tally',
+  'Figma',
+  'SEO',
+  'Sales',
+  'Canva',
+];
 const fit = [];
 for (let k = 0; k <= jdSkills.length; k += 2) {
   const profile = [...jdSkills.slice(0, k), ...fillers.slice(0, jdSkills.length - k)];
   const sim = cosine(vectorize(profile.join(' ')), jdVec);
   const cov = skillCoverage(jdSkills, profile);
-  fit.push({ matched: k, of: jdSkills.length, coverage: r2(cov), similarity: r2(sim), score: roleFitScore(sim, cov) });
+  fit.push({
+    matched: k,
+    of: jdSkills.length,
+    coverage: r2(cov),
+    similarity: r2(sim),
+    score: roleFitScore(sim, cov),
+  });
 }
 out.E4_roleFit = fit;
 
@@ -211,7 +290,9 @@ out.E4_roleFit = fit;
 const bank = makeQuestionBank();
 out.content = {
   mcq: bank.length,
-  mcqBySubject: Object.fromEntries(['OS', 'DBMS', 'OOPs', 'CN'].map((s) => [s, bank.filter((q) => q.subject === s).length])),
+  mcqBySubject: Object.fromEntries(
+    ['OS', 'DBMS', 'OOPs', 'CN'].map((s) => [s, bank.filter((q) => q.subject === s).length]),
+  ),
   answerKeyDistribution: [0, 1, 2, 3].map((i) => bank.filter((q) => q.answer === i).length),
   interviewQuestions: makeInterviewBank().length,
 };

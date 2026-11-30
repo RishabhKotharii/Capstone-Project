@@ -9,13 +9,10 @@ flowchart LR
   API --> NLP[FastAPI spaCy taxonomy service]
   API --> Gateway[Validated LLM gateway]
   Gateway --> Cache[(Mongo LLM response cache)]
-  Gateway --> Mock[Key-free mock mode]
-  Gateway -. Optional free quota .-> Providers[Gemini / Groq / local Ollama]
-  API --> Vector[VectorStore interface]
-  Vector --> Atlas[Atlas Vector Search adapter]
-  Vector --> Cosine[Local hashed-vector cosine fallback]
+  Gateway --> OpenRouter[OpenRouter · OPENROUTER_MODEL]
+  Gateway -. AI unavailable .-> Rules[Labelled rule-based fallback]
   API --> PDF[PDFKit resume export]
-  Browser --> Speech[Web Speech / MediaRecorder / typing]
+  Browser --> Speech[Web Speech / typing]
 ```
 
 ## Use case
@@ -55,7 +52,7 @@ sequenceDiagram
   API-->>UI: Target-specific summary
   Student->>UI: Complete quiz or interview
   UI->>API: Submit answers
-  API->>DB: Store deterministic score / rubric report
+  API->>DB: Store quiz score / AI rubric report
   API->>API: Recompute existing roadmap
   API-->>UI: Feedback and updated plan
 ```
@@ -66,13 +63,14 @@ sequenceDiagram
 classDiagram
   class User {+ObjectId id +String email +String name}
   class Profile {+ObjectId userId +Personal personal +SkillSet skills +Project[] projects}
-  class JobDescription {+ObjectId userId +String roleTitle +ParsedJD parsed +Number[] embedding}
+  class JobDescription {+ObjectId userId +String roleTitle +ParsedJD parsed +Analysis analysis}
   class Resume {+ObjectId userId +ObjectId jdId +Object content +Number matchScoreBefore +Number matchScoreAfter}
   class Question {+String subject +String topic +String difficulty +String type +String[] tags}
   class QuizAttempt {+ObjectId userId +ObjectId jdId +Number score +QuizItem[] items}
   class InterviewSession {+ObjectId userId +ObjectId jdId +QuestionAnswer[] questions +Object report}
   class Roadmap {+ObjectId userId +ObjectId jdId +Date recruitmentDate +Day[] days +Object weaknessScores}
   class ProjectRec {+ObjectId userId +ObjectId jdId +String[] missingSkills +SuggestedProject[] projects}
+  class RoleFit {+ObjectId userId +ObjectId jdId +Object analysis}
   class LlmCache {+String key +Object response +Date createdAt}
   User "1" --> "1" Profile
   User "1" --> "many" JobDescription
@@ -81,5 +79,6 @@ classDiagram
   JobDescription "1" --> "many" InterviewSession
   JobDescription "1" --> "1" Roadmap
   JobDescription "1" --> "1" ProjectRec
+  JobDescription "1" --> "1" RoleFit
   Question "1" --> "many" QuizAttempt
 ```

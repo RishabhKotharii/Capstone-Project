@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, errorMessage } from '../../lib/api.js';
+import { AiNotice } from '../../components/ai/AiNotice.jsx';
 export function ProjectsPage() {
   const [jdId, setJdId] = useState(localStorage.getItem('careerforge-target') || '');
   const [data, setData] = useState(null);
@@ -13,6 +14,17 @@ export function ProjectsPage() {
     window.addEventListener('careerforge:target-change', sync);
     return () => window.removeEventListener('careerforge:target-change', sync);
   }, []);
+  useEffect(() => {
+    let alive = true;
+    if (!jdId) return;
+    api
+      .get(`/api/projects/for-jd/${jdId}`)
+      .then((r) => alive && setData(r.data.recommendation))
+      .catch((e) => alive && setError(errorMessage(e)));
+    return () => {
+      alive = false;
+    };
+  }, [jdId]);
   async function recommend() {
     setBusy(true);
     setError('');
@@ -54,12 +66,13 @@ export function ProjectsPage() {
               </p>
             </div>
             <button className="button primary" disabled={busy} onClick={recommend}>
-              {busy ? 'Finding ideas…' : data ? 'Refresh ideas' : 'Recommend projects'}{' '}
+              {busy ? 'Generating ideas…' : data ? 'Suggest different ideas' : 'Recommend projects'}{' '}
               <span>→</span>
             </button>
           </section>
           {data && (
             <>
+              <AiNotice ai={data.ai} />
               <div className="surface-card project-gap">
                 <b>Skills to demonstrate</b>
                 <div className="skill-pills">
@@ -78,10 +91,31 @@ export function ProjectsPage() {
                   <article className="surface-card project-card" key={`${p.title}-${i}`}>
                     <div className="project-card-top">
                       <span className="project-index">0{i + 1}</span>
-                      <span className="difficulty-badge">{p.difficulty}</span>
+                      <span className="difficulty-badge">
+                        {p.difficulty}
+                        {p.estimatedWeeks ? ` · ~${p.estimatedWeeks} wk` : ''}
+                      </span>
                     </div>
                     <h2>{p.title}</h2>
                     <p className="muted">{p.summary}</p>
+                    {p.whyItHelps && (
+                      <>
+                        <b className="project-label">WHY IT HELPS</b>
+                        <p className="muted">{p.whyItHelps}</p>
+                      </>
+                    )}
+                    {p.skillsCovered?.length > 0 && (
+                      <>
+                        <b className="project-label">SHOWS EVIDENCE OF</b>
+                        <div className="skill-pills">
+                          {p.skillsCovered.map((s) => (
+                            <span className="skill-match" key={s}>
+                              {s}
+                            </span>
+                          ))}
+                        </div>
+                      </>
+                    )}
                     <b className="project-label">TECH STACK</b>
                     <div className="skill-pills">
                       {p.techStack.map((s) => (

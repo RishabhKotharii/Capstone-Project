@@ -13,11 +13,8 @@ export async function generate(req, res) {
     });
   res.status(201).json({ resume: await service.generate(req.user.sub, v.data.jdId) });
 }
-export async function get(req, res) {
-  const resume = await service.getResume(req.user.sub, req.params.id);
-  if (!resume)
-    return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Resume not found' } });
-  res.json({ resume });
+export async function latest(req, res) {
+  res.json({ resume: await service.latestForJd(req.user.sub, req.params.jdId) });
 }
 export async function pdf(req, res) {
   const resume = await service.getResume(req.user.sub, req.params.id);

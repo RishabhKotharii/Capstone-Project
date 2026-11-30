@@ -1,7 +1,8 @@
 import axios from 'axios';
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || 'http://localhost:4000',
-  timeout: 20000,
+  // AI-backed requests on a free model can take a while; give them room before failing.
+  timeout: 120000,
 });
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('careerforge-token');

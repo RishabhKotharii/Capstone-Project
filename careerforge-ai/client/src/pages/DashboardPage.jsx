@@ -78,7 +78,12 @@ export function DashboardPage() {
             {data?.roleFit?.score ?? 0}
             <small>/100</small>
           </b>
-          <Link to="/rolefit">View role analysis →</Link>
+          <Link to="/rolefit">
+            {data?.roleFit?.analyzedAt
+              ? 'View role analysis'
+              : 'Skill coverage only · run full analysis'}{' '}
+            →
+          </Link>
         </article>
         <article className="surface-card dashboard-metric">
           <span className="card-kicker">PROFILE MATCH</span>

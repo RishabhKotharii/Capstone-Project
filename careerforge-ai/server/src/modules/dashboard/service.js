@@ -5,7 +5,7 @@ import { Roadmap } from '../../models/Roadmap.js';
 import { ProjectRec } from '../../models/ProjectRec.js';
 import { InterviewSession } from '../../models/InterviewSession.js';
 import { QuizAttempt } from '../../models/QuizAttempt.js';
-import { analyze as analyzeRole } from '../rolefit/service.js';
+import { analyze as analyzeRole, saved as savedRoleFit } from '../rolefit/service.js';
 export async function getDashboard(userId, jdId) {
   const jd = await JobDescription.findOne({ _id: jdId, userId }).select('-rawText').lean();
   if (!jd) return null;
@@ -24,7 +24,8 @@ export async function getDashboard(userId, jdId) {
       .limit(5)
       .select('status overallScore startedAt completedAt report')
       .lean(),
-    analyzeRole(userId, jdId),
+    // Show the last full analysis if there is one; otherwise a coverage-only score (no AI call).
+    savedRoleFit(userId, jdId).then((fit) => fit || analyzeRole(userId, jdId, { insights: false })),
   ]);
   const allTasks = roadmap?.days?.flatMap((d) => d.tasks) || [];
   const done = allTasks.filter((t) => t.done).length;

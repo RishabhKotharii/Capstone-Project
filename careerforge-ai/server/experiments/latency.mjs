@@ -1,4 +1,4 @@
-// API latency benchmark. Start an API instance first (mock AI mode), then:
+// API latency benchmark. Start an API instance first in basic mode (no OPENROUTER_API_KEY), then:
 //   BASE=http://localhost:4100 node experiments/latency.mjs
 // Creates one throwaway user; run it against a test database, not production.
 import { mkdirSync, writeFileSync } from 'node:fs';

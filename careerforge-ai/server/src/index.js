@@ -1,5 +1,6 @@
 import 'express-async-errors';
 import express from 'express';
+import mongoose from 'mongoose';
 import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
@@ -16,6 +17,8 @@ import { roadmapRoutes } from './modules/roadmap/routes.js';
 import { rolefitRoutes } from './modules/rolefit/routes.js';
 import { projectsRoutes } from './modules/projects/routes.js';
 import { dashboardRoutes } from './modules/dashboard/routes.js';
+import { aiStatus } from './services/ai/llm.js';
+import { ensureQuestionBank } from './seed/seedQuestions.js';
 export const app = express();
 app.set('trust proxy', 1);
 app.use(helmet());
@@ -31,7 +34,13 @@ app.use(
     skip: () => process.env.RATE_LIMIT_DISABLED === '1',
   }),
 );
-app.get('/health', (_req, res) => res.json({ status: 'ok', service: 'careerforge-api' }));
+app.get('/health', (_req, res) => {
+  const database = mongoose.connection.readyState === 1 ? 'ok' : 'unavailable';
+  res
+    .status(database === 'ok' ? 200 : 503)
+    .json({ status: database === 'ok' ? 'ok' : 'degraded', service: 'careerforge-api', database });
+});
+app.get('/api/ai/status', (_req, res) => res.json(aiStatus()));
 app.use('/api/auth', authRoutes);
 app.use('/api/profile', profileRoutes);
 app.use('/api/jd', jdRoutes);
@@ -46,6 +55,7 @@ app.use(notFound);
 app.use(errorHandler);
 if (process.env.NODE_ENV !== 'test') {
   connectDB()
+    .then(ensureQuestionBank)
     .then(() => app.listen(env.PORT, () => console.info(`API listening on ${env.PORT}`)))
     .catch((e) => {
       console.error('Startup failed', e);

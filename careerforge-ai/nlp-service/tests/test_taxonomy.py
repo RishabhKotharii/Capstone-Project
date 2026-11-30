@@ -1,5 +1,5 @@
 import unittest
-from app.taxonomy import TAXONOMY, normalized_matches, normalized
+from app.taxonomy import canonical_skill, TAXONOMY, normalized_matches, normalized
 
 class TaxonomyTests(unittest.TestCase):
     def test_taxonomy_has_at_least_300_entries_and_aliases(self):
@@ -40,6 +40,13 @@ class TaxonomyTests(unittest.TestCase):
             'be ready to go live, join our R&D team, and build a solid understanding of the product.'
         )
         self.assertEqual(found, set())
+
+    def test_canonical_skill_maps_aliases_and_leaves_unknowns(self):
+        self.assertEqual(canonical_skill('ReactJS'), 'React')
+        self.assertEqual(canonical_skill('node'), 'Node.js')
+        self.assertEqual(canonical_skill('React.js framework'), 'React')
+        self.assertIsNone(canonical_skill('Stakeholder storytelling'))
+        self.assertIsNone(canonical_skill(''))
 
 if __name__ == '__main__':
     unittest.main()

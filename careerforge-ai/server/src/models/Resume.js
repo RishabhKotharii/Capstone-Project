@@ -6,7 +6,7 @@ const schema = new mongoose.Schema(
     content: { type: mongoose.Schema.Types.Mixed, required: true },
     matchScoreBefore: { type: Number, required: true },
     matchScoreAfter: { type: Number, required: true },
-    version: { type: Number, default: 1 },
+    tailoring: { type: mongoose.Schema.Types.Mixed, default: null },
   },
   { timestamps: true },
 );

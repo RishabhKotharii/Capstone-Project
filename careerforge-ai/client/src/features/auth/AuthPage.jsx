@@ -125,7 +125,9 @@ export function AuthPage({ register = false }) {
               {register ? 'Sign in' : 'Create an account'}
             </Link>
           </div>
-          <div className="free-note">✳ &nbsp;No paid AI required. Start in free mock mode.</div>
+          <div className="free-note">
+            ✳ &nbsp;Free to use. AI feedback grounded in your own profile.
+          </div>
         </div>
       </section>
     </main>

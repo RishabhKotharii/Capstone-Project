@@ -36,4 +36,6 @@ jdRoutes.use(requireAuth);
 jdRoutes.post('/', llmRateLimit, parseUpload, c.create);
 jdRoutes.get('/', c.list);
 jdRoutes.get('/:id', validateObjectIdParam('id'), c.detail);
+jdRoutes.patch('/:id', validateObjectIdParam('id'), c.update);
+jdRoutes.post('/:id/reanalyze', validateObjectIdParam('id'), llmRateLimit, c.reanalyze);
 jdRoutes.delete('/:id', validateObjectIdParam('id'), c.remove);

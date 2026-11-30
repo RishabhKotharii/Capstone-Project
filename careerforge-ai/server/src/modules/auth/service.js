@@ -9,6 +9,7 @@ export async function register(data) {
   if (await User.exists({ email })) {
     const e = new Error('Email is already registered');
     e.status = 409;
+    e.code = 'EMAIL_TAKEN';
     throw e;
   }
   const user = await User.create({
@@ -23,6 +24,7 @@ export async function login(data) {
   if (!user || !(await bcrypt.compare(data.password, user.passwordHash))) {
     const e = new Error('Email or password is incorrect');
     e.status = 401;
+    e.code = 'INVALID_CREDENTIALS';
     throw e;
   }
   return { token: tokenFor(user), user: { id: user.id, email: user.email, name: user.name } };

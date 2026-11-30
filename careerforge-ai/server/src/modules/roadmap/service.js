@@ -4,24 +4,60 @@ import { JobDescription } from '../../models/JobDescription.js';
 import { Profile } from '../../models/Profile.js';
 import { QuizAttempt } from '../../models/QuizAttempt.js';
 import { InterviewSession } from '../../models/InterviewSession.js';
+import { z } from 'zod';
+import { generateWithFallback } from '../../services/ai/llm.js';
 const err = (status, code, message) => Object.assign(new Error(message), { status, code });
 const dayKey = (d) => d.toISOString().slice(0, 10);
+const DAY_MS = 86400000;
+export const MAX_PLAN_DAYS = 180;
+/** The student's current calendar date (YYYY-MM-DD) given their timezone offset in minutes. */
+export const localDay = (timezoneOffset = 0, now = Date.now()) =>
+  dayKey(new Date(now - timezoneOffset * 60000));
+export const daysBetween = (from, to) =>
+  Math.round((new Date(`${to}T00:00:00Z`) - new Date(`${from}T00:00:00Z`)) / DAY_MS);
 const normalized = (s) => String(s || '').toLowerCase();
-export function buildDays({ date, skills, hours, weaknesses }) {
-  const today = new Date();
+export function buildDays({
+  date,
+  skills,
+  hours,
+  weaknesses,
+  plans = {},
+  today: start,
+  maxDays = 90,
+}) {
+  const today = start ? new Date(start) : new Date();
   today.setUTCHours(0, 0, 0, 0);
   const end = new Date(date);
   end.setUTCHours(0, 0, 0, 0);
-  const days = Math.max(1, Math.min(90, Math.ceil((end - today) / 86400000)));
+  const days = Math.max(1, Math.min(maxDays, Math.ceil((end - today) / DAY_MS)));
   const topics = [...skills].sort((a, b) => (weaknesses[b] || 0) - (weaknesses[a] || 0));
   const dailyMinutes = Math.round(hours * 60);
+  const seenCount = {};
   const allocate = (idx, topic, minutes) => {
     const types = ['revise', 'quiz', 'project', 'resume', 'mock-interview'];
     const chosen = types[idx % types.length];
+    const plan = plans[normalized(topic)];
+    const n = (seenCount[topic] = (seenCount[topic] ?? -1) + 1);
+    const sub = plan?.subtopics?.length ? plan.subtopics[n % plan.subtopics.length] : null;
+    const generic = `${{ revise: 'Review key ideas in', quiz: 'Practice questions on', project: 'Build a small feature using', resume: 'Map your experience to', 'mock-interview': 'Explain and defend' }[chosen]} ${topic}`;
+    const specific =
+      plan &&
+      {
+        revise: sub && { title: `Study ${topic}: ${sub.name}`, detail: sub.goal },
+        quiz: sub && { title: `Practice ${topic}: ${sub.name}`, detail: plan.practice },
+        project: { title: `Build with ${topic}`, detail: plan.buildTask },
+        resume: {
+          title: `Map your experience to ${topic}`,
+          detail: `Note where your projects or work show ${topic}; only add it to your profile if you can back it up.`,
+        },
+        'mock-interview': { title: `Explain ${topic} aloud`, detail: plan.interviewPrompt },
+      }[chosen];
     return {
       id: randomUUID(),
       topic,
-      title: `${{ revise: 'Review key ideas in', quiz: 'Practice questions on', project: 'Build a small feature using', resume: 'Map your experience to', 'mock-interview': 'Explain and defend' }[chosen]} ${topic}`,
+      title: specific?.title || generic,
+      detail: specific?.detail || '',
+      resources: plan?.resources || [],
       minutes,
       type: chosen,
       done: false,
@@ -146,26 +182,114 @@ async function gatherWeakness(userId, jd, profile) {
   }
   return scores;
 }
-export async function generate(userId, { jdId, recruitmentDate, hoursPerDay }) {
+const topicPlanSchema = z.object({
+  topics: z
+    .array(
+      z.object({
+        topic: z.string().min(1).max(80).describe('Exactly one of the skill names given.'),
+        subtopics: z
+          .array(
+            z.object({
+              name: z.string().min(3).max(80),
+              goal: z.string().min(10).max(200).describe('What the student should be able to do.'),
+            }),
+          )
+          .min(3)
+          .max(8)
+          .describe('Ordered from fundamentals to advanced.'),
+        practice: z.string().min(10).max(200).describe('A concrete practice exercise.'),
+        buildTask: z
+          .string()
+          .min(10)
+          .max(240)
+          .describe('A small build task doable in one session.'),
+        interviewPrompt: z
+          .string()
+          .min(10)
+          .max(240)
+          .describe('An interview question to answer out loud.'),
+        resources: z
+          .array(z.string().min(3).max(120))
+          .min(1)
+          .max(4)
+          .describe(
+            'Named resources such as an official documentation section or a well-known book. No URLs.',
+          ),
+      }),
+    )
+    .max(15),
+});
+const MAX_PLANNED_TOPICS = 12;
+async function planTopics(jd, skills) {
+  const topics = skills.slice(0, MAX_PLANNED_TOPICS);
+  if (!topics.length) return { plans: {}, ai: null };
+  const { data, ai } = await generateWithFallback(
+    {
+      task: 'roadmap_topics',
+      system:
+        'You design focused interview-preparation study plans for students. For each skill, break it into subtopics that interviewers for this role commonly probe, from fundamentals to advanced, with concrete exercises. Recommend only real, well-known resources by name and never output URLs.',
+      prompt: `Role: ${jd.roleTitle} (${jd.parsed.seniority || 'unspecified'} level)
+Responsibilities: ${(jd.parsed.responsibilities || []).slice(0, 5).join(' | ') || 'n/a'}
+Plan each of these skills: ${topics.join(', ')}`,
+      schema: topicPlanSchema,
+      temperature: 0.3,
+    },
+    { topics: [] },
+  );
+  const wanted = new Map(topics.map((t) => [normalized(t), t]));
+  const plans = {};
+  for (const plan of data.topics) {
+    const key = normalized(plan.topic);
+    if (wanted.has(key)) plans[key] = { ...plan, topic: wanted.get(key) };
+  }
+  return { plans, ai };
+}
+export async function generate(
+  userId,
+  { jdId, recruitmentDate, hoursPerDay, timezoneOffset = 0, reusePlans = null },
+) {
   const jd = await JobDescription.findOne({ _id: jdId, userId });
   if (!jd) throw err(404, 'NOT_FOUND', 'Job description not found');
   const profile = await Profile.findOne({ userId }).lean();
   const weaknesses = await gatherWeakness(userId, jd, profile);
+  const skills = jd.parsed.mustHaveSkills || [];
+  // Practice-driven recomputes reuse the saved plan; only an explicit generate spends an AI call.
+  let plans = Object.fromEntries(
+    (reusePlans?.plans || []).map((plan) => [normalized(plan.topic), plan]),
+  );
+  let planSource = reusePlans?.source || null;
+  if (!reusePlans) {
+    const result = await planTopics(jd, skills);
+    plans = result.plans;
+    planSource = result.ai;
+  }
+  const due = typeof recruitmentDate === 'string' ? recruitmentDate : dayKey(recruitmentDate);
   const days = buildDays({
-    date: recruitmentDate,
-    skills: jd.parsed.mustHaveSkills || [],
+    date: new Date(`${due}T00:00:00Z`),
+    today: new Date(`${localDay(timezoneOffset)}T00:00:00Z`),
+    maxDays: MAX_PLAN_DAYS,
+    skills,
     hours: hoursPerDay,
     weaknesses,
+    plans,
   });
   const roadmap = await Roadmap.findOneAndUpdate(
     { userId, jdId },
-    { userId, jdId, recruitmentDate, hoursPerDay, days, weaknessScores: weaknesses },
+    {
+      userId,
+      jdId,
+      recruitmentDate: new Date(`${due}T00:00:00Z`),
+      hoursPerDay,
+      timezoneOffset,
+      days,
+      weaknessScores: weaknesses,
+      // Stored as an array: skill names such as Node.js are unsafe as Mongo object keys.
+      topicPlans: Object.values(plans),
+      planSource,
+    },
     { upsert: true, new: true, setDefaultsOnInsert: true, runValidators: true },
   );
   return roadmap.toObject();
-}
-export async function get(userId, id) {
-  return Roadmap.findOne({ _id: id, userId }).lean();
 }
 export async function getForJd(userId, jdId) {
   return Roadmap.findOne({ userId, jdId }).lean();
@@ -203,8 +327,13 @@ export async function recompute(userId, id) {
     jdId: String(old.jdId),
     recruitmentDate: old.recruitmentDate,
     hoursPerDay: old.hoursPerDay,
+    timezoneOffset: old.timezoneOffset || 0,
+    reusePlans: {
+      plans: Array.isArray(old.topicPlans) ? old.topicPlans : [],
+      source: old.planSource || null,
+    },
   });
-  const today = dayKey(new Date());
+  const today = localDay(old.timezoneOffset || 0);
   // Past days are history: keep them exactly as the student left them.
   const pastDays = old.days.filter((d) => d.date < today);
   const upcoming = fresh.days.filter((d) => d.date >= today);

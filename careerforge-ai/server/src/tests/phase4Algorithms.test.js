@@ -1,10 +1,10 @@
 import { describe, it, expect } from '@jest/globals';
 import { makeQuestionBank, makeInterviewBank } from '../seed/questionBank.js';
 import { speechMetrics, heuristicEvaluation } from '../modules/interview/service.js';
-import { buildDays, weaknessScore } from '../modules/roadmap/service.js';
-import { roleFitScore, skillCoverage } from '../modules/rolefit/service.js';
+import { buildDays, weaknessScore, localDay, daysBetween } from '../modules/roadmap/service.js';
+import { combinedFitScore, skillCoverage } from '../modules/rolefit/service.js';
+import { parseEnv } from '../config/env.js';
 import { scoreQuiz } from '../modules/quiz/service.js';
-import { vectorize, cosine } from '../services/vector/vectorStore.js';
 import { evaluateResumeText } from '../modules/resume/service.js';
 
 const futureDate = (days) => {
@@ -72,8 +72,10 @@ describe('Phase 2 and 3 deterministic algorithms', () => {
     expect(scored).toMatchObject({ correct: 2, score: 67 });
     expect(scoreQuiz([], new Map(), new Map())).toMatchObject({ correct: 0, score: 0 });
   });
-  it('uses the documented role fit weighting and zero-skill default', () => {
-    expect(roleFitScore(0.8, 0.5)).toBe(68);
+  it('blends skill coverage with the AI fit judgement when available', () => {
+    expect(combinedFitScore({ mustCoverage: 0.5, niceCoverage: 1, aiFit: 80 })).toBe(69);
+    expect(combinedFitScore({ mustCoverage: 0.5, niceCoverage: 1 })).toBe(58);
+    expect(combinedFitScore({ mustCoverage: 1 })).toBe(100);
     expect(skillCoverage([], ['Go'])).toBe(0);
     expect(skillCoverage(['Go', 'React'], ['go'])).toBe(0.5);
   });
@@ -106,14 +108,37 @@ describe('Phase 2 and 3 deterministic algorithms', () => {
     const overdue = buildDays({ date: futureDate(-2), skills: [], hours: 1, weaknesses: {} });
     expect(overdue.length).toBe(1);
     expect(
-      buildDays({ date: futureDate(130), skills: ['X'], hours: 1, weaknesses: {} }),
-    ).toHaveLength(90);
+      buildDays({ date: futureDate(130), skills: ['X'], hours: 1, weaknesses: {}, maxDays: 180 }),
+    ).toHaveLength(130);
   });
-  it('returns stable local cosine vectors for the same text', () => {
-    const a = vectorize('JavaScript MongoDB APIs');
-    expect(a).toHaveLength(256);
-    expect(cosine(a, vectorize('JavaScript MongoDB APIs'))).toBeCloseTo(1);
-    expect(cosine(a, vectorize('unrelated gardening phrase'))).toBeGreaterThanOrEqual(0);
+  it("uses the student's local calendar day for roadmap dates", () => {
+    // 20:00 UTC is already the next day in India (UTC+5:30, offset -330).
+    const evening = Date.UTC(2026, 10, 30, 20, 0);
+    expect(localDay(0, evening)).toBe('2026-11-30');
+    expect(localDay(-330, evening)).toBe('2026-12-01');
+    expect(localDay(300, Date.UTC(2026, 11, 1, 2, 0))).toBe('2026-11-30');
+    expect(daysBetween('2026-11-30', '2027-01-01')).toBe(32);
+    const plan = buildDays({
+      date: new Date('2026-12-05T00:00:00Z'),
+      today: new Date('2026-12-01T00:00:00Z'),
+      skills: ['X'],
+      hours: 1,
+      weaknesses: {},
+    });
+    expect(plan.map((d) => d.date)).toEqual([
+      '2026-12-01',
+      '2026-12-02',
+      '2026-12-03',
+      '2026-12-04',
+    ]);
+  });
+  it('refuses the development JWT secret in production and needs both AI settings', () => {
+    expect(() => parseEnv({ NODE_ENV: 'production' })).toThrow(/JWT_SECRET/);
+    expect(() => parseEnv({ NODE_ENV: 'production', JWT_SECRET: 'x'.repeat(40) })).not.toThrow();
+    expect(parseEnv({ OPENROUTER_MODEL: '  ' }).OPENROUTER_MODEL).toBeUndefined();
+    expect(parseEnv({ OPENROUTER_MODEL: 'vendor/model:free' }).OPENROUTER_MODEL).toBe(
+      'vendor/model:free',
+    );
   });
 });
 

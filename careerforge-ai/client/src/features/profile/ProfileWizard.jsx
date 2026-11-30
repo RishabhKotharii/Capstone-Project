@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useBlocker } from 'react-router-dom';
 import { api, errorMessage } from '../../lib/api.js';
 const blank = {
   personal: {
@@ -24,6 +25,23 @@ const emptyEdu = { school: '', degree: '', field: '', startDate: '', endDate: ''
   emptyProject = { title: '', description: '', techStack: [], link: '' },
   emptyExp = { company: '', title: '', description: '', startDate: '', endDate: '' };
 const add = (arr, item) => [...arr, item];
+const FIELD_LABELS = {
+  'personal.email': 'Email',
+  'personal.name': 'Full name',
+  'personal.phone': 'Phone',
+  'personal.summary': 'Professional summary',
+};
+const fieldLabel = (path) =>
+  FIELD_LABELS[path] ||
+  path
+    .replace(/\.(\d+)\./g, (_, i) => ` ${Number(i) + 1} › `)
+    .replace(/^(\w)/, (c) => c.toUpperCase());
+const merge = (p) => ({
+  ...blank,
+  ...p,
+  personal: { ...blank.personal, ...p.personal },
+  skills: { ...blank.skills, ...p.skills },
+});
 function RepeatRows({ title, items, empty, onChange, render, emptyText }) {
   return (
     <section className="wizard-section">
@@ -84,20 +102,57 @@ export function ProfileWizard() {
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState([]);
+  const [savedSnapshot, setSavedSnapshot] = useState(JSON.stringify(blank));
+  // Text typed in a tag field but not yet added is a draft; Save includes it.
+  const drafts = useRef({});
+  const [, setDraftTick] = useState(0);
+  const [clearTick, setClearTick] = useState(0);
+  const setDraft = (path, text) => {
+    if (text.trim()) drafts.current[path] = text.trim();
+    else delete drafts.current[path];
+    setDraftTick((t) => t + 1);
+  };
+  const withDrafts = (p) => {
+    const n = structuredClone(p);
+    for (const [path, text] of Object.entries(drafts.current)) {
+      const list = path.split('.').reduce((o, k) => o?.[k], n);
+      if (Array.isArray(list) && !list.some((x) => x.toLowerCase() === text.toLowerCase()))
+        list.push(text);
+    }
+    return n;
+  };
+  const dirty =
+    !busy && (JSON.stringify(profile) !== savedSnapshot || Object.keys(drafts.current).length > 0);
+  const loaded = (p) => {
+    const merged = merge(p);
+    setProfile(merged);
+    setSavedSnapshot(JSON.stringify(merged));
+  };
   useEffect(() => {
     api
       .get('/api/profile')
-      .then((r) =>
-        setProfile({
-          ...blank,
-          ...r.data.profile,
-          personal: { ...blank.personal, ...r.data.profile.personal },
-          skills: { ...blank.skills, ...r.data.profile.skills },
-        }),
-      )
+      .then((r) => loaded(r.data.profile))
       .catch((e) => setError(errorMessage(e)))
       .finally(() => setBusy(false));
   }, []);
+  // Warn before leaving with unsaved edits, both in-app and when closing the tab.
+  const blocker = useBlocker(dirty);
+  useEffect(() => {
+    if (blocker.state !== 'blocked') return;
+    if (window.confirm('You have unsaved profile changes. Leave without saving?'))
+      blocker.proceed();
+    else blocker.reset();
+  }, [blocker]);
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
   const set = (path, value) =>
     setProfile((p) => {
       const n = structuredClone(p);
@@ -116,17 +171,18 @@ export function ProfileWizard() {
     setSaving(true);
     setNotice('');
     setError('');
+    setFieldErrors([]);
     try {
-      const r = await api.put('/api/profile', profile);
-      setProfile({
-        ...blank,
-        ...r.data.profile,
-        personal: { ...blank.personal, ...r.data.profile.personal },
-        skills: { ...blank.skills, ...r.data.profile.skills },
-      });
-      setNotice('Profile saved. Your resume will only use the facts you added here.');
+      const r = await api.put('/api/profile', withDrafts(profile));
+      drafts.current = {};
+      setClearTick((t) => t + 1);
+      loaded(r.data.profile);
+      setNotice(
+        'Profile saved. Skills are stored under their standard names so they match job descriptions.',
+      );
     } catch (e) {
       setError(errorMessage(e));
+      setFieldErrors(e.response?.data?.error?.details?.fields || []);
     } finally {
       setSaving(false);
     }
@@ -142,9 +198,24 @@ export function ProfileWizard() {
             Add the real details you want CareerForge to use across your preparation.
           </p>
         </div>
-        <span className="saved-badge">● &nbsp;Saved to your account</span>
+        <span className="saved-badge">
+          ● &nbsp;{dirty ? 'Unsaved changes' : 'Saved to your account'}
+        </span>
       </div>
-      {error && <div className="form-alert">{error}</div>}
+      {error && (
+        <div className="form-alert">
+          {error}
+          {fieldErrors.length > 0 && (
+            <ul>
+              {fieldErrors.map((f) => (
+                <li key={f.path}>
+                  {fieldLabel(f.path)}: {f.message}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
       {notice && <div className="success-alert">✓ &nbsp;{notice}</div>}
       <div className="wizard-layout">
         <aside className="step-list">
@@ -290,12 +361,16 @@ export function ProfileWizard() {
                   label="Technical skills"
                   items={profile.skills.technical}
                   onChange={(v) => set('skills.technical', v)}
+                  onDraft={(t) => setDraft('skills.technical', t)}
+                  clearTick={clearTick}
                   placeholder="Add a skill and press Enter"
                 />
                 <TagField
                   label="Soft skills"
                   items={profile.skills.soft}
                   onChange={(v) => set('skills.soft', v)}
+                  onDraft={(t) => setDraft('skills.soft', t)}
+                  clearTick={clearTick}
                   placeholder="Add a skill and press Enter"
                 />
               </div>
@@ -326,6 +401,8 @@ export function ProfileWizard() {
                       label="Technology stack"
                       items={x.techStack}
                       onChange={(v) => patch('projects', i, 'techStack', v)}
+                      onDraft={(t) => setDraft(`projects.${i}.techStack`, t)}
+                      clearTick={clearTick}
                       placeholder="Add a technology and press Enter"
                     />
                   </div>
@@ -401,12 +478,16 @@ export function ProfileWizard() {
                   label="Interests"
                   items={profile.interests}
                   onChange={(v) => set('interests', v)}
+                  onDraft={(t) => setDraft('interests', t)}
+                  clearTick={clearTick}
                   placeholder="Add an interest and press Enter"
                 />
                 <TagField
                   label="Hobbies"
                   items={profile.hobbies}
                   onChange={(v) => set('hobbies', v)}
+                  onDraft={(t) => setDraft('hobbies', t)}
+                  clearTick={clearTick}
                   placeholder="Add a hobby and press Enter"
                 />
               </div>
@@ -421,8 +502,8 @@ export function ProfileWizard() {
               ← &nbsp;Previous
             </button>
             <div>
-              <button className="button primary" onClick={save} disabled={saving}>
-                {saving ? 'Saving…' : 'Save profile'}
+              <button className="button primary" onClick={save} disabled={saving || !dirty}>
+                {saving ? 'Saving…' : dirty ? 'Save profile' : 'Saved'}
               </button>
               {step < 3 && (
                 <button
@@ -439,14 +520,19 @@ export function ProfileWizard() {
     </div>
   );
 }
-function TagField({ label, items = [], onChange, placeholder }) {
+function TagField({ label, items = [], onChange, onDraft, clearTick, placeholder }) {
   const [value, setValue] = useState('');
+  useEffect(() => setValue(''), [clearTick]);
+  const update = (text) => {
+    setValue(text);
+    onDraft?.(text);
+  };
   function addTag(e) {
-    e.preventDefault();
+    e?.preventDefault();
     const next = value.trim();
     if (next && !items.some((x) => x.toLowerCase() === next.toLowerCase()))
       onChange([...items, next]);
-    setValue('');
+    update('');
   }
   return (
     <div className="tag-field">
@@ -456,7 +542,7 @@ function TagField({ label, items = [], onChange, placeholder }) {
           <div className="tag-input-wrap">
             <input
               value={value}
-              onChange={(e) => setValue(e.target.value)}
+              onChange={(e) => update(e.target.value)}
               placeholder={placeholder}
             />
             <button type="submit" aria-label={`Add ${label}`}>

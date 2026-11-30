@@ -1,38 +1,15 @@
 import { JobDescription } from '../../models/JobDescription.js';
 import { Question } from '../../models/Question.js';
 import { QuizAttempt } from '../../models/QuizAttempt.js';
-import { generateJSON } from '../../services/ai/llm.js';
-import { generatedQuestionsSchema } from './schema.js';
-const fallbacks = {
-  OS: {
-    topic: 'Processes',
-    text: 'Which OS structure stores the state needed to resume a paused process?',
-    options: ['Process control block', 'DNS cache', 'Page directory only', 'Socket buffer'],
-    answer: 0,
-    tags: ['Operating Systems', 'Processes'],
-  },
-  DBMS: {
-    topic: 'Transactions',
-    text: 'Which ACID property ensures a committed transaction survives a crash?',
-    options: ['Durability', 'Isolation', 'Atomicity', 'Normalization'],
-    answer: 0,
-    tags: ['DBMS', 'Transactions'],
-  },
-  OOPs: {
-    topic: 'Polymorphism',
-    text: 'Which concept allows different object types to respond to the same interface operation?',
-    options: ['Polymorphism', 'Normalization', 'Paging', 'Subnets'],
-    answer: 0,
-    tags: ['OOPs', 'Java'],
-  },
-  CN: {
-    topic: 'Transport protocols',
-    text: 'Which transport protocol provides ordered reliable byte-stream delivery?',
-    options: ['TCP', 'UDP', 'DNS', 'ARP'],
-    answer: 0,
-    tags: ['Computer Networks', 'Networking'],
-  },
+import { generateJSON, aiMeta } from '../../services/ai/llm.js';
+import { generatedQuestionsSchema, verifyAnswersSchema } from './schema.js';
+const SUBJECT_NAMES = {
+  OS: 'Operating Systems',
+  DBMS: 'Database Management Systems',
+  OOPs: 'Object-Oriented Programming',
+  CN: 'Computer Networks',
 };
+const err = (status, code, message) => Object.assign(new Error(message), { status, code });
 async function difficultyFor(userId, jdId, subject) {
   const recent = await QuizAttempt.find({ userId, jdId, subject, submittedAt: { $ne: null } })
     .sort({ submittedAt: -1 })
@@ -59,58 +36,185 @@ function rankByRelevance(questions, skills) {
     return rank(b) - rank(a) || Math.random() - 0.5;
   });
 }
-async function llmTopUp(subject, jd, count, difficulty) {
-  const fallback = Array.from({ length: count }, (_, i) => ({
-    ...fallbacks[subject],
-    difficulty,
-    topic: i ? fallbacks[subject].topic : `${fallbacks[subject].topic} fundamentals`,
-    text: i
-      ? `${fallbacks[subject].text} Select the best answer for a standard ${subject} interview.`
-      : fallbacks[subject].text,
-  }));
-  try {
-    return (
-      await generateJSON({
-        system:
-          'Create original, technically correct CS multiple-choice questions. Provide exactly four options and the zero-based correct answer index. Return JSON only.',
-        prompt: `Subject ${subject}; target role ${jd.roleTitle}; relevant skills ${(jd.parsed.mustHaveSkills || []).join(', ')}; difficulty ${difficulty}; create ${count} questions.`,
-        schema: generatedQuestionsSchema,
-        mockValue: { questions: fallback },
-        temperature: 0.2,
-      })
-    ).questions;
-  } catch {
-    return fallback;
+function shuffleOptions(q) {
+  const order = [0, 1, 2, 3];
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
   }
+  return { ...q, options: order.map((i) => q.options[i]), answer: order.indexOf(q.answer) };
+}
+const roleSkills = (jd) =>
+  [...new Set([...(jd.parsed.mustHaveSkills || []), ...(jd.parsed.niceToHaveSkills || [])])].slice(
+    0,
+    15,
+  );
+
+/**
+ * Generate MCQs with the AI, then have the model answer them blind and keep only
+ * questions whose answer key both passes agree on. Returns saved Question docs.
+ */
+async function aiQuestions({ userId, jd, subject, count, difficulty, avoid }) {
+  const focus =
+    subject === 'ROLE'
+      ? `the skills this role requires: ${roleSkills(jd).join(', ')}`
+      : `${SUBJECT_NAMES[subject]}, emphasising areas relevant to a ${jd.roleTitle} role`;
+  const { data } = await generateJSON({
+    task: 'quiz_generate',
+    system:
+      'You write accurate multiple-choice questions for technical interview preparation. Each question has exactly one unambiguously correct option and three plausible distractors of similar length. Avoid "all of the above", "none of the above", and trick wording. Test understanding and application, not trivia. The explanation must justify the correct option.',
+    prompt: `Write ${Math.min(count + 3, 30)} ${difficulty} multiple-choice questions about ${focus}.
+Spread the questions across different skills and concepts.
+Do not repeat these existing questions:
+${
+  avoid
+    .slice(0, 40)
+    .map((t) => `- ${t}`)
+    .join('\n') || '- none'
+}`,
+    schema: generatedQuestionsSchema,
+    temperature: 0.6,
+    cache: false,
+  });
+  const candidates = data.questions
+    .filter((q) => new Set(q.options.map((o) => o.toLowerCase())).size === 4)
+    .slice(0, 30);
+  if (!candidates.length) return [];
+  const { data: check } = await generateJSON({
+    task: 'quiz_verify',
+    system:
+      'You are an expert exam checker. Answer each multiple-choice question independently with the zero-based index of the single best option.',
+    prompt: candidates
+      .map((q, i) => `${i + 1}. ${q.text}\n${q.options.map((o, j) => `   ${j}) ${o}`).join('\n')}`)
+      .join('\n\n'),
+    schema: verifyAnswersSchema,
+    temperature: 0,
+    cache: false,
+  });
+  const verdict = new Map(check.answers.map((a) => [a.number, a.answer]));
+  // Extra questions were requested so that dropping disputed answer keys still fills the quiz.
+  const verified = candidates
+    .filter((q, i) => verdict.get(i + 1) === q.answer)
+    .slice(0, count)
+    .map(shuffleOptions);
+  const saved = [];
+  for (const q of verified) {
+    saved.push(
+      await Question.findOneAndUpdate(
+        { ownerId: userId, text: q.text },
+        {
+          $setOnInsert: {
+            ...q,
+            difficulty: q.difficulty || difficulty,
+            subject,
+            type: 'mcq',
+            ownerId: userId,
+            origin: 'ai',
+            tags: [...new Set([...(q.tags || []), q.topic])],
+          },
+        },
+        { upsert: true, new: true, setDefaultsOnInsert: true },
+      ).lean(),
+    );
+  }
+  return saved;
+}
+async function recentQuestionIds(userId, jdId) {
+  const recent = await QuizAttempt.find({ userId, jdId })
+    .sort({ generatedAt: -1 })
+    .limit(5)
+    .select('items.questionId')
+    .lean();
+  return new Set(recent.flatMap((a) => a.items.map((i) => String(i.questionId))));
 }
 export async function generate(userId, { jdId, subject, n }) {
   const jd = await JobDescription.findOne({ _id: jdId, userId }).lean();
-  if (!jd) {
-    const e = new Error('Job description not found');
-    e.status = 404;
-    e.code = 'NOT_FOUND';
-    throw e;
-  }
+  if (!jd) throw err(404, 'NOT_FOUND', 'Job description not found');
   const difficulty = await difficultyFor(userId, jdId, subject);
-  let bank = await Question.find({ subject, type: 'mcq', difficulty }).lean();
-  if (bank.length < n)
-    bank = [
-      ...bank,
-      ...(await Question.find({ subject, type: 'mcq', difficulty: { $ne: difficulty } }).lean()),
-    ];
-  const relevant = rankByRelevance(bank, jd.parsed.mustHaveSkills || []).slice(0, n);
-  if (relevant.length < n) {
-    const extras = await llmTopUp(subject, jd, n - relevant.length, difficulty);
-    for (const q of extras) {
-      const doc = await Question.findOneAndUpdate(
-        { text: q.text },
-        { $setOnInsert: { ...q, subject, type: 'mcq' } },
-        { upsert: true, new: true, setDefaultsOnInsert: true },
+  const skills = jd.parsed.mustHaveSkills || [];
+  const recentIds = await recentQuestionIds(userId, jdId);
+  const fresh = (qs) => qs.filter((q) => !recentIds.has(String(q._id)));
+  let selected = [];
+  let aiError = null;
+  if (subject === 'ROLE') {
+    const focus = roleSkills(jd);
+    if (!focus.length)
+      throw err(
+        400,
+        'NO_ROLE_SKILLS',
+        'No skills were extracted from this job description yet. Add them on the Job descriptions page.',
       );
-      relevant.push(doc);
+    const pastOwn = await Question.find({ ownerId: userId, subject: 'ROLE', tags: { $in: focus } })
+      .select('text')
+      .lean();
+    try {
+      selected = await aiQuestions({
+        userId,
+        jd,
+        subject,
+        count: n,
+        difficulty,
+        avoid: pastOwn.map((q) => q.text),
+      });
+    } catch (error) {
+      aiError = error;
+    }
+    if (selected.length < n) {
+      // Reuse this user's earlier verified role questions, then any matching seeded ones.
+      const reuse = fresh(
+        await Question.find({
+          type: 'mcq',
+          $or: [{ ownerId: userId, subject: 'ROLE' }, { ownerId: null }],
+          tags: { $in: focus },
+        }).lean(),
+      );
+      selected = [...selected, ...rankByRelevance(reuse, focus)];
+    }
+    if (!selected.length)
+      throw err(
+        503,
+        'AI_UNAVAILABLE',
+        aiError?.code === 'AI_RATE_LIMITED'
+          ? 'The free AI quota is used up for now and no saved questions match this role yet. Try a core CS subject, or come back later.'
+          : 'AI questions are unavailable right now and no saved questions match this role yet. Try a core CS subject instead.',
+      );
+  } else {
+    const pool = (filter) =>
+      Question.find({
+        subject,
+        type: 'mcq',
+        $or: [{ ownerId: null }, { ownerId: userId }],
+        ...filter,
+      }).lean();
+    let bank = fresh(await pool({ difficulty }));
+    if (bank.length < n)
+      bank = [...bank, ...fresh(await pool({ difficulty: { $ne: difficulty } }))];
+    selected = rankByRelevance(bank, skills).slice(0, n);
+    if (selected.length < n) {
+      try {
+        selected = [
+          ...selected,
+          ...(await aiQuestions({
+            userId,
+            jd,
+            subject,
+            count: n - selected.length,
+            difficulty,
+            avoid: selected.map((q) => q.text),
+          })),
+        ];
+      } catch (error) {
+        aiError = error;
+      }
+    }
+    if (selected.length < n) {
+      // Last resort: allow recently seen questions rather than a short quiz.
+      const seen = new Set(selected.map((q) => String(q._id)));
+      const repeats = (await pool({})).filter((q) => !seen.has(String(q._id)));
+      selected = [...selected, ...rankByRelevance(repeats, skills)];
     }
   }
-  const unique = [...new Map(relevant.map((q) => [String(q._id), q])).values()].slice(0, n);
+  const unique = [...new Map(selected.map((q) => [String(q._id), q])).values()].slice(0, n);
   const attempt = await QuizAttempt.create({
     userId,
     jdId,
@@ -118,16 +222,20 @@ export async function generate(userId, { jdId, subject, n }) {
     difficulty,
     items: unique.map((q) => ({ questionId: q._id, chosen: null, correct: false })),
   });
+  const aiCount = unique.filter((q) => q.origin === 'ai').length;
   return {
     attemptId: attempt.id,
     subject,
     difficulty,
+    aiQuestionCount: aiCount,
+    ai: aiError ? aiMeta(aiError) : aiCount ? aiMeta(null) : { source: 'bank' },
     questions: unique.map((q) => ({
       id: String(q._id),
       topic: q.topic,
       difficulty: q.difficulty,
       text: q.text,
       options: q.options,
+      origin: q.origin || 'seed',
     })),
   };
 }
@@ -190,7 +298,9 @@ export async function submit(userId, id, answers) {
       chosen: i.chosen,
       correct: i.correct,
       answer: byId.get(String(i.questionId))?.answer,
-      explanation: `Correct option: ${byId.get(String(i.questionId))?.options?.[byId.get(String(i.questionId))?.answer] || ''}`,
+      explanation:
+        byId.get(String(i.questionId))?.explanation ||
+        `Correct option: ${byId.get(String(i.questionId))?.options?.[byId.get(String(i.questionId))?.answer] || ''}`,
     })),
   };
   const { recomputeForTarget } = await import('../roadmap/service.js');

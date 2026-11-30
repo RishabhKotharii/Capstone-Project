@@ -9,8 +9,10 @@ export async function put(req, res) {
     return res.status(400).json({
       error: {
         code: 'VALIDATION_ERROR',
-        message: 'Invalid profile data',
-        details: parsed.error.flatten(),
+        message: 'Some profile fields need attention.',
+        details: {
+          fields: parsed.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })),
+        },
       },
     });
   res.json({ profile: await service.saveProfile(req.user.sub, parsed.data) });

@@ -21,3 +21,28 @@ def normalized_matches(text: str) -> set[str]:
         if any(" " + normalized(alias) + " " in haystack for alias in aliases):
             found.add(item["name"])
     return found
+
+
+_ALIAS_INDEX: dict[str, str] = {}
+for _item in TAXONOMY:
+    for _alias in [_item["name"], *_item.get("aliases", [])]:
+        if _alias.strip():
+            _ALIAS_INDEX.setdefault(normalized(_alias), _item["name"])
+
+
+def canonical_skill(label: str) -> str | None:
+    """Map a free-text skill label to its canonical taxonomy name, or None if unknown.
+
+    Exact alias matches win. Short phrases that contain exactly one known skill
+    (e.g. "React.js framework") map to that skill; anything ambiguous stays unmapped.
+    """
+    key = normalized(label)
+    if not key:
+        return None
+    if key in _ALIAS_INDEX:
+        return _ALIAS_INDEX[key]
+    if len(key.split()) <= 4:
+        found = normalized_matches(label)
+        if len(found) == 1:
+            return next(iter(found))
+    return None

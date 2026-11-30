@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
 import { api, errorMessage } from '../../lib/api.js';
+import { AiBadge, AiNotice } from '../../components/ai/AiNotice.jsx';
 const subjects = [
+  { id: 'ROLE', title: 'Role skills', short: 'AI-written', icon: '✦', color: '#6f9b4a' },
   { id: 'OS', title: 'Operating Systems', short: 'OS', icon: '⌘', color: '#93b469' },
   { id: 'DBMS', title: 'Databases', short: 'DBMS', icon: '◫', color: '#68917d' },
   { id: 'OOPs', title: 'Object-oriented programming', short: 'OOPs', icon: '◇', color: '#8d83b6' },
@@ -9,7 +11,7 @@ const subjects = [
 ];
 export function QuizPage() {
   const [jdId, setJdId] = useState(localStorage.getItem('careerforge-target') || '');
-  const [subject, setSubject] = useState('OS');
+  const [subject, setSubject] = useState('ROLE');
   const [quiz, setQuiz] = useState(null);
   const [answers, setAnswers] = useState({});
   const [results, setResults] = useState(null);
@@ -78,10 +80,11 @@ export function QuizPage() {
           <span className="eyebrow">CORE CS · ADAPTIVE PRACTICE</span>
           <h1>Revision lab</h1>
           <p className="muted">
-            Short quizzes draw from a seeded question bank and adapt to your recent accuracy.
+            Quiz yourself on your target role’s skills or core CS subjects. Difficulty adapts to
+            your recent accuracy.
           </p>
         </div>
-        <span className="privacy-stamp">✦ &nbsp;Deterministic scoring</span>
+        <span className="privacy-stamp">✦ &nbsp;AI answer keys double-checked</span>
       </div>
       {error && <div className="form-alert">{error}</div>}
       {!jdId ? (
@@ -124,8 +127,10 @@ export function QuizPage() {
                   </div>
                   <h2>{subjects.find((s) => s.id === subject)?.title} check-in</h2>
                   <p>
-                    Questions are prioritized by your target role’s skills. Your next quiz
-                    difficulty will respond to your last three scores.
+                    {subject === 'ROLE'
+                      ? 'AI writes fresh questions on the skills in your job description. Each answer key is independently re-checked, and questions that fail the check are dropped.'
+                      : 'Questions come from a curated bank, prioritized by your target role’s skills.'}{' '}
+                    Your next quiz difficulty responds to your last three scores.
                   </p>
                   <div className="quiz-start-settings">
                     <label>
@@ -140,7 +145,10 @@ export function QuizPage() {
                         <option value="20">20 questions</option>
                       </select>
                     </label>
-                    <span>⏱ &nbsp;About {Math.ceil(questionCount * 1.2)} minutes</span>
+                    <span>
+                      ⏱ &nbsp;About {Math.ceil(questionCount * 1.2)} minutes
+                      {subject === 'ROLE' ? ' · generating can take up to a minute' : ''}
+                    </span>
                   </div>
                   <button className="button primary" onClick={start} disabled={busy}>
                     {busy ? 'Preparing questions…' : 'Start quiz'} <span>→</span>
@@ -155,10 +163,12 @@ export function QuizPage() {
                         {results
                           ? 'Your results'
                           : `Quick check · ${quiz.questions.length} questions`}
+                        {quiz.aiQuestionCount > 0 && <AiBadge source="ai" />}
                       </h2>
                     </div>
                     <span className="difficulty-badge">{quiz.difficulty} level</span>
                   </div>
+                  <AiNotice ai={quiz.ai} />
                   {!results && (
                     <div className="quiz-progress">
                       <span
@@ -216,8 +226,13 @@ export function QuizPage() {
                               </button>
                             ))}
                           </div>
-                          {result && !result.correct && (
-                            <div className="answer-explanation">Review: {result.explanation}</div>
+                          {result && (
+                            <div
+                              className={`answer-explanation ${result.correct ? 'quiz-explanation-ok' : ''}`}
+                            >
+                              {result.correct ? 'Why: ' : 'Review: '}
+                              {result.explanation}
+                            </div>
                           )}
                         </article>
                       );

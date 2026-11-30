@@ -1,6 +1,6 @@
 import mammoth from 'mammoth';
 import { PDFParse } from 'pdf-parse';
-import { createJdSchema } from './schema.js';
+import { createJdSchema, updateJdSchema } from './schema.js';
 import * as service from './service.js';
 function bad(message, code = 'VALIDATION_ERROR', status = 400) {
   const e = new Error(message);
@@ -49,6 +49,18 @@ export async function list(req, res) {
 }
 export async function detail(req, res) {
   const jd = await service.getJd(req.user.sub, req.params.id);
+  if (!jd) throw bad('Job description not found', 'NOT_FOUND', 404);
+  res.json({ jd });
+}
+export async function update(req, res) {
+  const valid = updateJdSchema.safeParse(req.body);
+  if (!valid.success) throw bad(valid.error.issues[0]?.message || 'Invalid job description update');
+  const jd = await service.updateJd(req.user.sub, req.params.id, valid.data);
+  if (!jd) throw bad('Job description not found', 'NOT_FOUND', 404);
+  res.json({ jd });
+}
+export async function reanalyze(req, res) {
+  const jd = await service.reanalyzeJd(req.user.sub, req.params.id);
   if (!jd) throw bad('Job description not found', 'NOT_FOUND', 404);
   res.json({ jd });
 }

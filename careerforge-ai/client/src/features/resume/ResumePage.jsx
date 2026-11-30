@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, errorMessage } from '../../lib/api.js';
+import { AiBadge, AiNotice } from '../../components/ai/AiNotice.jsx';
 export function ResumePage() {
   const [jdId, setJdId] = useState(localStorage.getItem('careerforge-target') || '');
   const [jd, setJd] = useState(null);
@@ -23,12 +24,21 @@ export function ResumePage() {
     return () => window.removeEventListener('careerforge:target-change', update);
   }, []);
   useEffect(() => {
-    if (jdId)
-      api
-        .get(`/api/jd/${jdId}`)
-        .then((r) => setJd(r.data.jd))
-        .catch((e) => setError(errorMessage(e)));
-    else setJd(null);
+    let alive = true;
+    if (!jdId) {
+      setJd(null);
+      return;
+    }
+    Promise.all([api.get(`/api/jd/${jdId}`), api.get(`/api/resume/for-jd/${jdId}`)])
+      .then(([j, r]) => {
+        if (!alive) return;
+        setJd(j.data.jd);
+        setResume(r.data.resume);
+      })
+      .catch((e) => alive && setError(errorMessage(e)));
+    return () => {
+      alive = false;
+    };
   }, [jdId]);
   async function generate() {
     setBusy(true);
@@ -37,7 +47,12 @@ export function ResumePage() {
     try {
       const r = await api.post('/api/resume/generate', { jdId });
       setResume(r.data.resume);
-      setNotice('Resume tailored using only information saved in your profile.');
+      const t = r.data.resume.tailoring;
+      setNotice(
+        t?.source === 'ai'
+          ? `Resume tailored by AI using only your profile facts.${t.rejectedLines ? ` ${t.rejectedLines} AI-written line${t.rejectedLines === 1 ? ' was' : 's were'} discarded for adding details your profile does not contain.` : ''}`
+          : 'Resume built from your profile facts.',
+      );
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -70,9 +85,7 @@ export function ResumePage() {
       form.append('file', resumeFile);
       const r = await api.post('/api/resume/evaluate-upload', form);
       setEvaluation(r.data.evaluation);
-      setNotice(
-        'Resume evaluated against the selected role. The uploaded PDF and extracted text were not saved.',
-      );
+      setNotice('Resume evaluated against the selected role. The uploaded PDF was not saved.');
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -114,15 +127,15 @@ export function ResumePage() {
               </div>
               <button className="button primary full" onClick={generate} disabled={busy}>
                 {busy
-                  ? 'Creating your draft…'
+                  ? 'Tailoring with AI…'
                   : resume
                     ? 'Regenerate resume'
                     : 'Generate tailored resume'}{' '}
                 <span>→</span>
               </button>
               <small className="privacy-caption">
-                Your resume uses profile facts only. The generator will not invent experience,
-                credentials, or achievements.
+                AI rewrites your summary and bullets for this role using profile facts only. Lines
+                that add numbers, skills, or employers your profile does not contain are discarded.
               </small>
             </div>
             <section className="surface-card upload-evaluation-card">
@@ -164,7 +177,8 @@ export function ResumePage() {
                 </button>
               </form>
               <small className="privacy-caption">
-                The PDF is processed in memory for this request. It is not stored in your database.
+                The PDF is processed in memory. Its text is sent to the AI provider for the written
+                review and is not stored by CareerForge.
               </small>
               {evaluation && (
                 <div className="resume-evaluation-result" aria-live="polite">
@@ -207,6 +221,49 @@ export function ResumePage() {
                       ))}
                     </ul>
                   </div>
+                  <AiNotice ai={evaluation.ai} />
+                  {evaluation.review && (
+                    <div className="review-block">
+                      <b>
+                        AI review <AiBadge source="ai" />
+                      </b>
+                      <p className="ai-summary">{evaluation.review.overallAssessment}</p>
+                      {evaluation.review.strengths.length > 0 && (
+                        <div className="resume-evaluation-list">
+                          <b>What works</b>
+                          <ul>
+                            {evaluation.review.strengths.map((x) => (
+                              <li key={x}>{x}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                      <div className="resume-evaluation-list">
+                        <b>Improve next</b>
+                        <ul>
+                          {evaluation.review.improvements.map((x) => (
+                            <li key={x}>{x}</li>
+                          ))}
+                        </ul>
+                      </div>
+                      {evaluation.review.bulletSuggestions.length > 0 && (
+                        <div className="resume-evaluation-list">
+                          <b>Bullet rewrites</b>
+                          {evaluation.review.bulletSuggestions.map((x, i) => (
+                            <div className="bullet-suggestion" key={i}>
+                              <s>{x.original}</s>
+                              <br />→ {x.suggestion}
+                              <br />
+                              <small>{x.reason}</small>
+                            </div>
+                          ))}
+                          <small className="privacy-caption">
+                            Fill any [placeholders] only with results you can verify.
+                          </small>
+                        </div>
+                      )}
+                    </div>
+                  )}
                   <small className="privacy-caption">{evaluation.note}</small>
                 </div>
               )}
@@ -229,8 +286,8 @@ export function ResumePage() {
                   <span style={{ width: `${resume.matchScoreAfter}%` }} />
                 </div>
                 <p>
-                  Based on skills and project technologies present in your profile that overlap with
-                  the job description.
+                  Profile: required skills listed in your profile. Resume: required skills that
+                  appear anywhere in the generated resume text.
                 </p>
               </div>
             )}
@@ -247,6 +304,7 @@ export function ResumePage() {
                 </button>
               )}
             </div>
+            {resume && <AiNotice ai={resume.tailoring} />}
             {resume ? (
               <article className="resume-paper">
                 <header>
@@ -278,7 +336,15 @@ export function ResumePage() {
                           {x.title} {x.company && `· ${x.company}`}
                         </b>
                         <small>{[x.startDate, x.endDate].filter(Boolean).join(' — ')}</small>
-                        <p>{x.description}</p>
+                        {x.bullets?.length ? (
+                          <ul>
+                            {x.bullets.map((b) => (
+                              <li key={b}>{b}</li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <p>{x.description}</p>
+                        )}
                       </div>
                     ))}
                   </section>
@@ -289,7 +355,15 @@ export function ResumePage() {
                     {resume.content.projects.map((x, i) => (
                       <div className="paper-item" key={i}>
                         <b>{x.title}</b>
-                        <p>{x.description}</p>
+                        {x.bullets?.length ? (
+                          <ul>
+                            {x.bullets.map((b) => (
+                              <li key={b}>{b}</li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <p>{x.description}</p>
+                        )}
                         {x.techStack?.length > 0 && (
                           <small>Technologies: {x.techStack.join(', ')}</small>
                         )}

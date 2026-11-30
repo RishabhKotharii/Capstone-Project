@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSpeechRecognition } from './useSpeechRecognition.js';
 import { api, errorMessage } from '../../lib/api.js';
+import { AiBadge, AiNotice } from '../../components/ai/AiNotice.jsx';
 const Count = ({ value, onChange }) => (
   <label className="count-control">
     Questions
@@ -24,6 +25,10 @@ export function InterviewPage() {
   const [elapsed, setElapsed] = useState(0);
   const [feedback, setFeedback] = useState(null);
   const [report, setReport] = useState(null);
+  const [questionAi, setQuestionAi] = useState(null);
+  const [reportQuestions, setReportQuestions] = useState([]);
+  const [activeSession, setActiveSession] = useState(null);
+  const [history, setHistory] = useState([]);
   const [error, setError] = useState('');
   const speech = useSpeechRecognition();
   useEffect(() => {
@@ -32,11 +37,61 @@ export function InterviewPage() {
       setSessionId('');
       setQuestion(null);
       setReport(null);
+      setReportQuestions([]);
       setFeedback(null);
+      setActiveSession(null);
+      setHistory([]);
     };
     window.addEventListener('careerforge:target-change', update);
     return () => window.removeEventListener('careerforge:target-change', update);
   }, []);
+  useEffect(() => {
+    let alive = true;
+    if (!jdId || sessionId) return;
+    Promise.all([
+      api.get(`/api/interview/active/${jdId}`),
+      api.get('/api/interview/history', { params: { jdId } }),
+    ])
+      .then(([a, h]) => {
+        if (!alive) return;
+        setActiveSession(a.data.session);
+        setHistory(h.data.sessions);
+      })
+      .catch((e) => alive && setError(errorMessage(e)));
+    return () => {
+      alive = false;
+    };
+  }, [jdId, sessionId, report]);
+  async function showReport(id) {
+    setBusy(true);
+    setError('');
+    try {
+      const r = await api.get(`/api/interview/${id}/report`);
+      setReport(r.data.report);
+      setReportQuestions(r.data.questions || []);
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function resume(session) {
+    setError('');
+    setSessionId(session.id);
+    setTotal(session.total);
+    setQuestionAi(session.ai);
+    setActiveSession(null);
+    await loadNext(session.id);
+  }
+  async function discard(session) {
+    if (!window.confirm('Discard this unfinished interview? Its answers will be deleted.')) return;
+    try {
+      await api.delete(`/api/interview/${session.id}`);
+      setActiveSession(null);
+    } catch (e) {
+      setError(errorMessage(e));
+    }
+  }
   useEffect(() => {
     if (!speech.recording) return;
     const timer = setInterval(() => setElapsed((s) => s + 1), 1000);
@@ -51,6 +106,7 @@ export function InterviewPage() {
     try {
       const r = await api.post('/api/interview/start', { jdId, count, difficulty });
       setSessionId(r.data.sessionId);
+      setQuestionAi(r.data.ai);
       setTotal(r.data.count);
       setIndex(0);
       setElapsed(0);
@@ -67,7 +123,7 @@ export function InterviewPage() {
     try {
       const r = await api.get(`/api/interview/${id}/next`);
       if (r.data.completed) {
-        setReport(r.data.report);
+        await showReport(id);
         setQuestion(null);
       } else {
         setQuestion(r.data.question);
@@ -96,7 +152,7 @@ export function InterviewPage() {
       });
       setFeedback({ evaluation: r.data.evaluation, metrics: r.data.metrics });
       if (r.data.completed) {
-        setReport(r.data.report);
+        await showReport(sessionId);
         setQuestion(null);
       }
     } catch (e) {
@@ -109,16 +165,7 @@ export function InterviewPage() {
     setElapsed(0);
     speech.start();
   }
-  function downloadReport() {
-    if (!report) return;
-    const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'careerforge-interview-report.json';
-    a.click();
-    URL.revokeObjectURL(url);
-  }
+
   return (
     <div className="page-wrap">
       <div className="page-title-row">
@@ -144,7 +191,11 @@ export function InterviewPage() {
             <div>
               <span className="eyebrow">SESSION REPORT</span>
               <h2>Good work. Here’s your review.</h2>
-              <p className="muted">Your answer scores are generated from a consistent rubric.</p>
+              <p className="muted">
+                {report.aiGraded
+                  ? `${report.aiGraded} of ${report.answered} answers were graded by AI against a technical rubric.`
+                  : 'Answers were scored with the basic rule-based rubric because AI grading was unavailable.'}
+              </p>
             </div>
             <div className="report-score">
               <b>{report.overallScore}</b>
@@ -189,63 +240,127 @@ export function InterviewPage() {
               </div>
             ))}
           </div>
-          <div className="wizard-actions">
-            <button className="button secondary" onClick={downloadReport}>
-              ↓ &nbsp;Download report
+          {reportQuestions.length > 0 && (
+            <div className="topic-results">
+              <h3>Your answers</h3>
+              {reportQuestions.map((q, i) => (
+                <div className="paper-item" key={q._id || i}>
+                  <b>
+                    Q{i + 1}. {q.text}
+                  </b>
+                  <p className="muted">
+                    {q.evaluation ? `${q.evaluation.score}/10` : 'Not answered'}
+                    {q.evaluation?.summary ? ` · ${q.evaluation.summary}` : ''}
+                  </p>
+                  {q.transcript && <p>“{q.transcript}”</p>}
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="wizard-actions no-print">
+            <button className="button secondary" onClick={() => window.print()}>
+              ⎙ &nbsp;Print or save as PDF
             </button>
             <button
               className="button primary"
               onClick={() => {
                 setSessionId('');
                 setReport(null);
+                setReportQuestions([]);
+                setFeedback(null);
               }}
             >
-              Start another interview →
+              {sessionId ? 'Start another interview →' : 'Back to interviews →'}
             </button>
           </div>
         </div>
       ) : !sessionId ? (
-        <section className="interview-start surface-card">
-          <div className="start-illustration">
-            <div className="mic-orbit">◉</div>
-            <span className="sound-bars">
-              <i />
-              <i />
-              <i />
-              <i />
-              <i />
-              <i />
-              <i />
-            </span>
-            <span className="decor-line line-one" />
-            <span className="decor-line line-two" />
-          </div>
-          <div className="start-copy">
-            <span className="card-kicker">A FOCUSED PRACTICE SESSION</span>
-            <h2>Let’s rehearse your next conversation.</h2>
-            <p>
-              Questions draw from your target role and core CS concepts. Speak naturally, or type if
-              voice input isn’t available.
-            </p>
-            <div className="start-settings">
-              <Count value={count} onChange={setCount} />
-              <label className="count-control">
-                Difficulty
-                <select value={difficulty} onChange={(e) => setDifficulty(e.target.value)}>
-                  <option>easy</option>
-                  <option>medium</option>
-                  <option>hard</option>
-                </select>
-              </label>
-              <span className="voice-capability">
-                {speech.supported ? '◉ Voice input detected' : '⌨ Typed answer ready'}
-              </span>
+        <>
+          {activeSession && (
+            <div className="surface-card interview-resume">
+              <div>
+                <span className="card-kicker">UNFINISHED INTERVIEW</span>
+                <p>
+                  {activeSession.answered} of {activeSession.total} questions answered ·{' '}
+                  {activeSession.difficulty} · started{' '}
+                  {new Date(activeSession.startedAt).toLocaleString()}
+                </p>
+              </div>
+              <div className="skill-editor-actions">
+                <button className="button primary small" onClick={() => resume(activeSession)}>
+                  Resume →
+                </button>
+                <button className="button secondary small" onClick={() => discard(activeSession)}>
+                  Discard
+                </button>
+              </div>
             </div>
-            <button className="button primary" onClick={begin} disabled={busy}>
-              {busy ? 'Preparing questions…' : 'Start mock interview'} <span>→</span>
-            </button>
-          </div>
-        </section>
+          )}
+          <section className="interview-start surface-card">
+            <div className="start-illustration">
+              <div className="mic-orbit">◉</div>
+              <span className="sound-bars">
+                <i />
+                <i />
+                <i />
+                <i />
+                <i />
+                <i />
+                <i />
+              </span>
+              <span className="decor-line line-one" />
+              <span className="decor-line line-two" />
+            </div>
+            <div className="start-copy">
+              <span className="card-kicker">A FOCUSED PRACTICE SESSION</span>
+              <h2>Let’s rehearse your next conversation.</h2>
+              <p>
+                Questions draw from your target role and core CS concepts. Speak naturally, or type
+                if voice input isn’t available.
+              </p>
+              <div className="start-settings">
+                <Count value={count} onChange={setCount} />
+                <label className="count-control">
+                  Difficulty
+                  <select value={difficulty} onChange={(e) => setDifficulty(e.target.value)}>
+                    <option>easy</option>
+                    <option>medium</option>
+                    <option>hard</option>
+                  </select>
+                </label>
+                <span className="voice-capability">
+                  {speech.supported ? '◉ Voice input detected' : '⌨ Typed answer ready'}
+                </span>
+              </div>
+              <button className="button primary" onClick={begin} disabled={busy}>
+                {busy ? 'Preparing questions…' : 'Start mock interview'} <span>→</span>
+              </button>
+            </div>
+          </section>
+          {history.length > 0 && (
+            <section className="surface-card interview-history">
+              <span className="card-kicker">PAST INTERVIEWS FOR THIS ROLE</span>
+              {history.map((h) => (
+                <div className="interview-history-row" key={h.id}>
+                  <div>
+                    <b>{h.overallScore ?? '—'}/10</b>
+                    <small>
+                      {new Date(h.completedAt).toLocaleDateString()} · {h.questionCount} questions ·{' '}
+                      {h.difficulty} · {h.topics.join(', ')}
+                    </small>
+                  </div>
+                  <button
+                    className="inline-button"
+                    onClick={() => showReport(h.id)}
+                    disabled={busy}
+                  >
+                    View report →
+                  </button>
+                </div>
+              ))}
+            </section>
+          )}
+        </>
       ) : question ? (
         <>
           <div className="interview-progress">
@@ -256,10 +371,12 @@ export function InterviewPage() {
               <span className="progress-topic">
                 {question.topic} ·{' '}
                 {question.source === 'llm'
-                  ? 'Role-specific'
+                  ? 'Role-specific · AI'
                   : question.source === 'profile-gap'
                     ? 'Profile gap'
-                    : 'Core concept'}
+                    : question.source === 'template'
+                      ? 'Role practice'
+                      : 'Core concept'}
               </span>
             </div>
             <div className="progress-line">
@@ -267,6 +384,7 @@ export function InterviewPage() {
             </div>
             <span className="timer-chip">◷ &nbsp;{time}</span>
           </div>
+          <AiNotice ai={questionAi} />
           <section className="question-card surface-card">
             <div className="question-label">
               <span className="question-number">Q{String(index).padStart(2, '0')}</span>
@@ -293,11 +411,9 @@ export function InterviewPage() {
                 <b>
                   {speech.recording
                     ? 'Listening…'
-                    : speech.mode === 'transcribed'
-                      ? 'Recording transcribed'
-                      : speech.mode === 'browser' && speech.transcript
-                        ? 'Answer captured'
-                        : 'Speak your answer'}
+                    : speech.mode === 'browser' && speech.transcript
+                      ? 'Answer captured'
+                      : 'Speak your answer'}
                 </b>
                 <small>
                   {speech.recording
@@ -314,6 +430,7 @@ export function InterviewPage() {
               <textarea
                 value={speech.transcript}
                 onChange={(e) => speech.setTranscript(e.target.value)}
+                readOnly={Boolean(feedback)}
                 placeholder="Your speech transcript will appear here. You can edit it or type your answer…"
                 rows={5}
               />
@@ -327,9 +444,10 @@ export function InterviewPage() {
               <button
                 className="button primary"
                 onClick={submitAnswer}
-                disabled={busy || !speech.transcript.trim()}
+                disabled={busy || Boolean(feedback) || !speech.transcript.trim()}
               >
-                {busy ? 'Evaluating…' : 'Submit answer'} <span>→</span>
+                {busy ? 'Evaluating…' : feedback ? 'Answer submitted' : 'Submit answer'}{' '}
+                <span>→</span>
               </button>
             </div>
           </section>
@@ -340,6 +458,7 @@ export function InterviewPage() {
                   <span className="card-kicker">ANSWER FEEDBACK</span>
                   <h3>
                     Your answer: <b>{feedback.evaluation.score}/10</b>
+                    <AiBadge source={feedback.evaluation.source} />
                   </h3>
                 </div>
                 <div className="delivery-metrics">
@@ -351,6 +470,12 @@ export function InterviewPage() {
                   </span>
                 </div>
               </div>
+              {feedback.evaluation.notice && (
+                <AiNotice ai={{ source: 'fallback', message: feedback.evaluation.notice }} />
+              )}
+              {feedback.evaluation.summary && (
+                <p className="ai-summary">{feedback.evaluation.summary}</p>
+              )}
               <div className="evaluation-grid">
                 {['relevance', 'accuracy', 'depth', 'clarity'].map((k) => (
                   <div key={k}>

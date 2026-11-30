@@ -30,4 +30,4 @@ const parsePdf = (req, res, next) =>
 resumeRoutes.post('/evaluate-upload', parsePdf, c.evaluateUploaded);
 resumeRoutes.post('/generate', c.generate);
 resumeRoutes.get('/:id/pdf', validateObjectIdParam('id'), c.pdf);
-resumeRoutes.get('/:id', validateObjectIdParam('id'), c.get);
+resumeRoutes.get('/for-jd/:jdId', validateObjectIdParam('jdId'), c.latest);

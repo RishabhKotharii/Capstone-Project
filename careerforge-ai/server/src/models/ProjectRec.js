@@ -6,6 +6,9 @@ const projectSchema = new mongoose.Schema(
     techStack: [String],
     features: [String],
     resumeBullet: { type: String, required: true },
+    skillsCovered: [String],
+    whyItHelps: { type: String, default: '' },
+    estimatedWeeks: { type: Number, default: null },
     difficulty: {
       type: String,
       enum: ['beginner', 'intermediate', 'advanced'],
@@ -25,6 +28,12 @@ const schema = new mongoose.Schema(
     },
     missingSkills: [String],
     projects: [projectSchema],
+    ai: {
+      source: { type: String, enum: ['ai', 'fallback'], default: 'fallback' },
+      code: String,
+      message: String,
+      model: String,
+    },
   },
   { timestamps: true },
 );

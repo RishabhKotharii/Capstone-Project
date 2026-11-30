@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, errorMessage } from '../../lib/api.js';
+import { AiBadge, AiNotice } from '../../components/ai/AiNotice.jsx';
+const splitSkills = (text) =>
+  text
+    .split(/[,\n]/)
+    .map((s) => s.trim())
+    .filter(Boolean);
 export function JdLibraryPage() {
   const [jds, setJds] = useState([]);
   const [company, setCompany] = useState('');
@@ -10,6 +16,9 @@ export function JdLibraryPage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [expanded, setExpanded] = useState('');
+  const [lastAi, setLastAi] = useState(null);
+  const [editing, setEditing] = useState(null);
+  const [working, setWorking] = useState('');
   const input = useRef(null);
   async function load() {
     try {
@@ -42,7 +51,13 @@ export function JdLibraryPage() {
       setText('');
       setFile(null);
       if (input.current) input.current.value = '';
-      setNotice(`“${saved.roleTitle}” was parsed and added to your library.`);
+      setLastAi(saved.analysis);
+      setNotice(
+        saved.analysis?.source === 'ai'
+          ? `“${saved.roleTitle}” was analyzed by AI and added to your library. Review the extracted skills below.`
+          : `“${saved.roleTitle}” was added to your library.`,
+      );
+      setExpanded(saved._id);
       await load();
     } catch (e) {
       setError(errorMessage(e));
@@ -50,7 +65,48 @@ export function JdLibraryPage() {
       setBusy(false);
     }
   }
-  async function remove(id) {
+  async function saveSkills(id) {
+    setWorking(id);
+    setError('');
+    try {
+      await api.patch(`/api/jd/${id}`, {
+        mustHaveSkills: splitSkills(editing.must),
+        niceToHaveSkills: splitSkills(editing.nice),
+      });
+      setEditing(null);
+      setNotice('Skills updated. Your preparation will use the corrected list.');
+      window.dispatchEvent(new Event('careerforge:target-change'));
+      await load();
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setWorking('');
+    }
+  }
+  async function reanalyze(id) {
+    setWorking(id);
+    setError('');
+    setNotice('');
+    try {
+      const r = await api.post(`/api/jd/${id}/reanalyze`);
+      setLastAi(r.data.jd.analysis);
+      if (r.data.jd.analysis?.source === 'ai') setNotice('AI analysis refreshed.');
+      window.dispatchEvent(new Event('careerforge:target-change'));
+      await load();
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setWorking('');
+    }
+  }
+  async function remove(j) {
+    if (
+      !window.confirm(
+        `Delete “${j.roleTitle}”? Its resumes, roadmap, interviews, quizzes, role-fit analysis, and project ideas will be deleted too.`,
+      )
+    )
+      return;
+    const id = j._id;
     try {
       await api.delete(`/api/jd/${id}`);
       if (localStorage.getItem('careerforge-target') === id) {
@@ -76,6 +132,7 @@ export function JdLibraryPage() {
       </div>
       {error && <div className="form-alert">{error}</div>}
       {notice && <div className="success-alert">✓ &nbsp;{notice}</div>}
+      <AiNotice ai={lastAi} />
       <div className="jd-layout">
         <form className="surface-card jd-create" onSubmit={submit}>
           <div className="card-kicker">01 / ADD A TARGET</div>
@@ -122,7 +179,8 @@ export function JdLibraryPage() {
             <span>{file ? `Attached: ${file.name}` : 'PDF or DOCX · max 8 MB'}</span>
           </div>
           <button className="button primary full" disabled={busy}>
-            {busy ? 'Reading and parsing…' : 'Parse and save role'} <span>→</span>
+            {busy ? 'Analyzing with AI… this can take a minute' : 'Analyze and save role'}{' '}
+            <span>→</span>
           </button>
         </form>
         <section className="jd-library">
@@ -147,9 +205,12 @@ export function JdLibraryPage() {
                   </div>
                   <div className="jd-card-heading">
                     <span className="eyebrow">{j.company || 'TARGET ROLE'}</span>
-                    <h3>{j.roleTitle}</h3>
+                    <h3>
+                      {j.roleTitle}
+                      <AiBadge source={j.analysis?.source} />
+                    </h3>
                   </div>
-                  <button title="Delete role" className="icon-button" onClick={() => remove(j._id)}>
+                  <button title="Delete role" className="icon-button" onClick={() => remove(j)}>
                     ×
                   </button>
                 </div>
@@ -173,6 +234,69 @@ export function JdLibraryPage() {
                 </div>
                 {expanded === j._id && (
                   <div className="jd-analysis">
+                    {j.parsed?.roleSummary && <p>{j.parsed.roleSummary}</p>}
+                    <b>Required skills</b>
+                    <p>{(j.parsed?.mustHaveSkills || []).join(' · ') || 'None extracted'}</p>
+                    <b>Nice to have</b>
+                    <p>{(j.parsed?.niceToHaveSkills || []).join(' · ') || 'None listed'}</p>
+                    {editing?.id === j._id ? (
+                      <div className="skill-editor">
+                        <label>
+                          Required skills (comma separated)
+                          <textarea
+                            value={editing.must}
+                            onChange={(e) => setEditing({ ...editing, must: e.target.value })}
+                          />
+                        </label>
+                        <label>
+                          Nice-to-have skills (comma separated)
+                          <textarea
+                            value={editing.nice}
+                            onChange={(e) => setEditing({ ...editing, nice: e.target.value })}
+                          />
+                        </label>
+                        <div className="skill-editor-actions">
+                          <button
+                            className="button small primary"
+                            disabled={working === j._id}
+                            onClick={() => saveSkills(j._id)}
+                          >
+                            {working === j._id ? 'Saving…' : 'Save skills'}
+                          </button>
+                          <button
+                            className="button small secondary"
+                            onClick={() => setEditing(null)}
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="skill-editor-actions">
+                        <button
+                          className="button small secondary"
+                          onClick={() =>
+                            setEditing({
+                              id: j._id,
+                              must: (j.parsed?.mustHaveSkills || []).join(', '),
+                              nice: (j.parsed?.niceToHaveSkills || []).join(', '),
+                            })
+                          }
+                        >
+                          Edit skills
+                        </button>
+                        <button
+                          className="button small secondary"
+                          disabled={working === j._id}
+                          onClick={() => reanalyze(j._id)}
+                        >
+                          {working === j._id ? 'Analyzing…' : 'Re-run AI analysis'}
+                        </button>
+                      </div>
+                    )}
+                    {j.analysis?.source === 'fallback' && j.analysis?.message && (
+                      <p className="muted">{j.analysis.message}</p>
+                    )}
                     <b>Key responsibilities</b>
                     <ul>
                       {(j.parsed?.responsibilities || []).slice(0, 6).map((x, i) => (

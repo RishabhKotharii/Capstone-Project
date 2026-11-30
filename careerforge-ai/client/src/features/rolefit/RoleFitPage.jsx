@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, errorMessage } from '../../lib/api.js';
+import { AiBadge, AiNotice } from '../../components/ai/AiNotice.jsx';
 export function RoleFitPage() {
   const [jdId, setJdId] = useState(localStorage.getItem('careerforge-target') || '');
   const [data, setData] = useState(null);
@@ -13,6 +14,17 @@ export function RoleFitPage() {
     window.addEventListener('careerforge:target-change', sync);
     return () => window.removeEventListener('careerforge:target-change', sync);
   }, []);
+  useEffect(() => {
+    let alive = true;
+    if (!jdId) return;
+    api
+      .get(`/api/rolefit/for-jd/${jdId}`)
+      .then((r) => alive && setData(r.data.analysis))
+      .catch((e) => alive && setError(errorMessage(e)));
+    return () => {
+      alive = false;
+    };
+  }, [jdId]);
   async function analyze() {
     setBusy(true);
     setError('');
@@ -53,28 +65,50 @@ export function RoleFitPage() {
             </div>
             <div>
               <span className="card-kicker">INDICATIVE MATCH</span>
-              <h2>{data?.roleTitle || 'See how your profile aligns'}</h2>
-              <p className="muted">
-                Combines profile-to-role text similarity (60%) and required skill coverage (40%).
-                Scores are guidance, not a hiring prediction.
-              </p>
+              <h2>
+                {data?.roleTitle || 'See how your profile aligns'}
+                {data && <AiBadge source={data.ai?.source} />}
+              </h2>
+              {data?.summary ? (
+                <p className="ai-summary">{data.summary}</p>
+              ) : (
+                <p className="muted">
+                  Combines your required-skill coverage with an AI review of the evidence in your
+                  profile. Scores are guidance, not a hiring prediction.
+                </p>
+              )}
               <button className="button primary" disabled={busy} onClick={analyze}>
-                {busy ? 'Analyzing…' : 'Analyze my fit'} <span>→</span>
+                {busy ? 'Analyzing…' : data ? 'Re-analyze' : 'Analyze my fit'} <span>→</span>
               </button>
             </div>
             <div className="rolefit-subscore">
               <div>
-                <span>Text similarity</span>
-                <b>{data ? `${Math.round(data.embeddingSimilarity * 100)}%` : '—'}</b>
+                <span>Required skills</span>
+                <b>{data ? `${Math.round(data.skillCoverage * 100)}%` : '—'}</b>
               </div>
               <div>
-                <span>Skill coverage</span>
-                <b>{data ? `${Math.round(data.skillCoverage * 100)}%` : '—'}</b>
+                <span>Nice to have</span>
+                <b>
+                  {data?.niceToHaveCoverage != null
+                    ? `${Math.round(data.niceToHaveCoverage * 100)}%`
+                    : '—'}
+                </b>
+              </div>
+              <div>
+                <span>AI assessment</span>
+                <b>{data?.aiFitScore != null ? `${data.aiFitScore}/100` : '—'}</b>
               </div>
             </div>
           </div>
           {data && (
             <>
+              {data.analyzedAt && (
+                <p className="fit-disclaimer">
+                  Last analyzed {new Date(data.analyzedAt).toLocaleString()}. Re-analyze after
+                  updating your profile.
+                </p>
+              )}
+              <AiNotice ai={data.ai} />
               <div className="fit-skill-grid">
                 <section className="surface-card">
                   <span className="card-kicker">ALREADY SHOWN</span>

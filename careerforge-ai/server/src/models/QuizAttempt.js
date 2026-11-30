@@ -8,7 +8,7 @@ const schema = new mongoose.Schema(
       required: true,
       index: true,
     },
-    subject: { type: String, required: true, enum: ['OS', 'DBMS', 'OOPs', 'CN'] },
+    subject: { type: String, required: true, enum: ['OS', 'DBMS', 'OOPs', 'CN', 'ROLE'] },
     items: [
       {
         questionId: { type: mongoose.Schema.Types.ObjectId, ref: 'Question', required: true },
