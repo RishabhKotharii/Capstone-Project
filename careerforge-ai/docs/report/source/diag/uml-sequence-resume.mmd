@@ -1,0 +1,26 @@
+sequenceDiagram
+  autonumber
+  actor St as Student
+  participant UI as React client
+  participant API as Express API
+  participant NLP as Skill service
+  participant GW as LLM gateway
+  participant DB as MongoDB
+  St->>UI: Paste or upload job description
+  UI->>API: POST /api/jd
+  API->>NLP: /extract-skills
+  NLP-->>API: dictionary skill matches
+  API->>GW: jd_parse (JD text, skill hints)
+  GW-->>API: must-have / nice-to-have skills, summary (or rule-based fallback)
+  API->>NLP: /canonicalize skill names
+  API->>DB: save JD with analysis provenance
+  St->>UI: Generate resume
+  UI->>API: POST /api/resume/generate
+  API->>DB: load profile and JD
+  API->>GW: resume_tailor (profile items, JD)
+  GW-->>API: summary and bullets
+  API->>API: grounding check on every line
+  API->>DB: save resume, accepted/rejected counts, match scores
+  API-->>UI: tailored resume
+  St->>UI: Download PDF
+  UI->>API: GET /api/resume/:id/pdf

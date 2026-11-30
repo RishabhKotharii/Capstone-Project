@@ -3169,3 +3169,179 @@ html[data-theme='dark'] .menu-toggle {
 html[data-theme='dark'] .interview-history-row {
   border-color: #2f3b35;
 }
+
+/* Score readability: larger, higher-contrast scores on quiz, interview and dashboard pages. */
+.quiz-score-banner small,
+.stat-pair small,
+.delivery-metrics small,
+.dashboard-metric > b small {
+  font-size: 11px;
+  color: #56654c;
+}
+.quiz-score-banner b {
+  font-size: 26px;
+  color: #2f5a17;
+}
+.quiz-score-banner > span {
+  font-size: 12px;
+  color: #4b5a44;
+}
+.stat-pair b {
+  font-size: 22px;
+  color: #33601b;
+}
+.feedback-head h3 b {
+  color: #2f5a17;
+}
+.delivery-metrics span {
+  font-size: 16px;
+  color: #2f5a17;
+}
+.evaluation-grid > div > span,
+.report-dimensions span {
+  font-size: 12px;
+  color: #45534a;
+}
+.evaluation-grid b,
+.report-dimensions b {
+  font-size: 13px;
+  font-weight: 700;
+  color: #2f5a17;
+}
+.meter-track {
+  height: 8px;
+  background: #dfe6da;
+}
+.meter-track span {
+  background: #5f9233;
+}
+.report-score {
+  width: 88px;
+  height: 88px;
+  color: #2f5a17;
+}
+.report-score b {
+  font-size: 30px;
+}
+.report-score small {
+  font-size: 12px;
+}
+.topic-results > div {
+  font-size: 12px;
+  color: #45534a;
+}
+.topic-results > div b {
+  font-size: 13px;
+  font-weight: 700;
+  color: #2f5a17;
+}
+.topic-stat > div:first-child {
+  font-size: 11px;
+  color: #45534a;
+}
+.topic-stat b {
+  font-size: 11px;
+  font-weight: 700;
+  color: #2f5a17;
+}
+.interview-history-row b {
+  font-size: 15px;
+  color: #2f5a17;
+}
+.dashboard-metric > b {
+  color: #2f5a17;
+}
+.chart-caption {
+  font-size: 11px;
+  color: #5d6a61;
+}
+html[data-theme='dark'] .quiz-score-banner,
+html[data-theme='dark'] .stat-pair > div,
+html[data-theme='dark'] .delivery-metrics span,
+html[data-theme='dark'] .report-score {
+  background: #243429;
+}
+html[data-theme='dark'] .quiz-score-banner b,
+html[data-theme='dark'] .stat-pair b,
+html[data-theme='dark'] .feedback-head h3 b,
+html[data-theme='dark'] .delivery-metrics span,
+html[data-theme='dark'] .evaluation-grid b,
+html[data-theme='dark'] .report-dimensions b,
+html[data-theme='dark'] .report-score,
+html[data-theme='dark'] .report-score b,
+html[data-theme='dark'] .topic-results > div b,
+html[data-theme='dark'] .topic-stat b,
+html[data-theme='dark'] .interview-history-row b,
+html[data-theme='dark'] .dashboard-metric > b {
+  color: #b8e08c;
+}
+html[data-theme='dark'] .quiz-score-banner small,
+html[data-theme='dark'] .quiz-score-banner > span,
+html[data-theme='dark'] .stat-pair small,
+html[data-theme='dark'] .delivery-metrics small,
+html[data-theme='dark'] .dashboard-metric > b small,
+html[data-theme='dark'] .evaluation-grid > div > span,
+html[data-theme='dark'] .report-dimensions span,
+html[data-theme='dark'] .topic-results > div,
+html[data-theme='dark'] .topic-stat > div:first-child,
+html[data-theme='dark'] .chart-caption {
+  color: #b4c3b8;
+}
+html[data-theme='dark'] .meter-track span {
+  background: #8cc25a;
+}
+/* Score readability: role fit page. */
+.rolefit-gauge {
+  background: conic-gradient(#5f9233 var(--fit), #dfe6da 0);
+}
+.rolefit-gauge b {
+  color: #2f5a17;
+}
+.rolefit-gauge small {
+  font-size: 11px;
+  color: #56654c;
+}
+.rolefit-subscore > div {
+  font-size: 12px;
+  color: #45534a;
+}
+.rolefit-subscore b {
+  font-size: 15px;
+  font-weight: 700;
+  color: #2f5a17;
+}
+.insight-line {
+  font-size: 13px;
+  color: #3f4d44;
+}
+.fit-disclaimer {
+  font-size: 12px;
+  color: #5d6a61;
+}
+.fit-skill-grid .skill-pills span {
+  font-size: 12px;
+  color: #45534a;
+}
+html[data-theme='dark'] .rolefit-gauge {
+  background: conic-gradient(#8cc25a var(--fit), #2f3b35 0);
+}
+html[data-theme='dark'] .rolefit-gauge > div,
+html[data-theme='dark'] .rolefit-subscore > div {
+  background: #243429;
+}
+html[data-theme='dark'] .rolefit-gauge b,
+html[data-theme='dark'] .rolefit-subscore b {
+  color: #b8e08c;
+}
+html[data-theme='dark'] .rolefit-gauge small,
+html[data-theme='dark'] .rolefit-subscore > div,
+html[data-theme='dark'] .fit-disclaimer {
+  color: #b4c3b8;
+}
+html[data-theme='dark'] .surface-card .insight-line {
+  color: #cfdad2;
+  border-color: #2f3b35;
+}
+html[data-theme='dark'] .fit-skill-grid .skill-pills span {
+  color: #d8e3db;
+}

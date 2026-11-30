@@ -1,0 +1,13 @@
+flowchart TB
+  JD["Job description<br/>(text, PDF or DOCX)"] --> EX["Skill extraction<br/>dictionary + AI parse + canonical names"]
+  PF["Student profile<br/>(canonical skills)"] --> GAP
+  EX --> GAP["Must-have skills S, nice-to-have skills N,<br/>profile gaps"]
+  GAP --> RES["Grounded resume<br/>+ match score"]
+  GAP --> QZ["Adaptive quiz<br/>(core CS bank or verified role MCQs)"]
+  GAP --> IV["Mock interview<br/>(AI questions + rubric grading)"]
+  GAP --> FIT["Role-fit score"]
+  GAP --> PJ["Project ideas<br/>for missing skills"]
+  QZ --> W["Weakness score W_s per skill"]
+  IV --> W
+  W --> RD["Day-wise roadmap<br/>(recomputed after each quiz / interview)"]
+  RES & FIT & PJ & RD & QZ & IV --> DB["Target-role dashboard"]

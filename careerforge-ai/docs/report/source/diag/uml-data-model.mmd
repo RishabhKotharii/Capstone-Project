@@ -1,0 +1,22 @@
+erDiagram
+  USER ||--o| PROFILE : has
+  USER ||--o{ JOB_DESCRIPTION : uploads
+  JOB_DESCRIPTION ||--o{ RESUME : "tailored for"
+  JOB_DESCRIPTION ||--o| ROADMAP : "planned for"
+  JOB_DESCRIPTION ||--o{ QUIZ_ATTEMPT : "practised for"
+  JOB_DESCRIPTION ||--o{ INTERVIEW_SESSION : "practised for"
+  JOB_DESCRIPTION ||--o| ROLE_FIT : "analysed for"
+  JOB_DESCRIPTION ||--o| PROJECT_REC : "ideas for"
+  QUESTION ||--o{ QUIZ_ATTEMPT : "used in"
+  USER ||--o{ QUESTION : "owns AI-written"
+  USER { string name string email string passwordHash }
+  PROFILE { object personal list education list skills list projects list experience list interests }
+  JOB_DESCRIPTION { string roleTitle string rawText object parsed object analysis }
+  RESUME { object content int matchScoreBefore int matchScoreAfter object tailoring }
+  QUESTION { string subject string type string difficulty list options int answer string explanation objectId ownerId }
+  QUIZ_ATTEMPT { string subject string difficulty list items int score }
+  INTERVIEW_SESSION { list questions object report float overallScore string status }
+  ROADMAP { date recruitmentDate int hoursPerDay list days object weaknessScores list topicPlans }
+  ROLE_FIT { object analysis }
+  PROJECT_REC { list projects list missingSkills }
+  LLM_CACHE { string key object response date createdAt }

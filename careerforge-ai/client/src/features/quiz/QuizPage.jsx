@@ -293,13 +293,13 @@ export function QuizPage() {
                         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#edf0eb" />
                         <XAxis
                           dataKey="subject"
-                          tick={{ fontSize: 9, fill: '#7e8b82' }}
+                          tick={{ fontSize: 11, fill: '#56635a' }}
                           axisLine={false}
                           tickLine={false}
                         />
                         <YAxis
                           domain={[0, 100]}
-                          tick={{ fontSize: 8, fill: '#8d9a90' }}
+                          tick={{ fontSize: 11, fill: '#56635a' }}
                           axisLine={false}
                           tickLine={false}
                         />
@@ -310,7 +310,7 @@ export function QuizPage() {
                             border: '1px solid #e6ebe4',
                           }}
                         />
-                        <Bar dataKey="score" fill="#9fc66a" radius={[4, 4, 0, 0]} barSize={20} />
+                        <Bar dataKey="score" fill="#5f9233" radius={[4, 4, 0, 0]} barSize={20} />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>

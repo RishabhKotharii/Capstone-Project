@@ -1,0 +1,14 @@
+flowchart LR
+  subgraph DEV["Local development: Docker Compose"]
+    C1["client (Vite, :5173)"] --> S1["server (Express, :4000)"]
+    S1 --> N1["nlp-service (FastAPI, :8000)"]
+    S1 --> M1[("mongo (:27017)")]
+  end
+  subgraph PROD["Cloud deployment templates"]
+    V["Vercel: React PWA (vercel.json)"] --> R1["Render: Express API (render.yaml)"]
+    R1 --> R2["Render: FastAPI skill service"]
+    R1 --> AT[("MongoDB Atlas")]
+  end
+  S1 -.-> OR[["OpenRouter API"]]
+  R1 -.-> OR
+  GH["GitHub Actions CI: format, lint, tests, build, NLP tests"] -.-> PROD

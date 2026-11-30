@@ -1,0 +1,21 @@
+flowchart LR
+  S((Student))
+  subgraph SYS["CareerForge AI"]
+    direction TB
+    U1([Register and sign in])
+    U2([Build and edit profile])
+    U3([Add job description: text, PDF or DOCX])
+    U4([Edit extracted skills / re-analyse JD])
+    U5([Generate tailored resume and download PDF])
+    U6([Upload resume for review])
+    U7([Take mock interview by voice or typing])
+    U8([Take adaptive quiz])
+    U9([Generate and track study roadmap])
+    U10([View role-fit analysis])
+    U11([Get project recommendations])
+    U12([View dashboard for a target role])
+  end
+  AI[["OpenRouter LLM (external)"]]
+  S --- U1 & U2 & U3 & U4 & U5 & U6
+  S --- U7 & U8 & U9 & U10 & U11 & U12
+  U3 & U5 & U6 & U7 & U8 & U9 & U10 & U11 -.-> AI

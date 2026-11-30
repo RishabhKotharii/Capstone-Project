@@ -1,0 +1,16 @@
+flowchart LR
+  S["Start session: JD, count, difficulty"] --> QG{"AI questions OK?"}
+  QG -- yes --> Q1["Role questions with key points; gaps probed, earlier questions avoided"]
+  QG -- no --> Q2["Seeded concept questions + role templates"]
+  Q1 --> ANS
+  Q2 --> ANS["Answer by Web Speech (editable transcript) or typing; WPM and filler words recorded"]
+  ANS --> NA{"Non-answer or < 3 words?"}
+  NA -- yes --> Z["All scores 0, no AI request"]
+  NA -- no --> AG{"AI rubric grading OK?"}
+  AG -- yes --> E1["AI scores R, A, D, C + summary, strengths, improvements, ideal outline"]
+  AG -- no --> E2["Rule-based grader, labelled Basic"]
+  Z --> NXT{"All answered?"}
+  E1 --> NXT
+  E2 --> NXT
+  NXT -- no --> ANS
+  NXT -- yes --> REP["Report: overall, per dimension, per topic; roadmap recomputed"]

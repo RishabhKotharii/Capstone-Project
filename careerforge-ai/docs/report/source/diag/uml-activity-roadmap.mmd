@@ -1,0 +1,16 @@
+flowchart TB
+  A([Student requests roadmap: date, hours per day]) --> B{Date in the future and within 180 days?}
+  B -- no --> X([Reject with validation error])
+  B -- yes --> C[Compute weakness score for each must-have skill from quiz, interview, JD order and profile gaps]
+  C --> D{Model available?}
+  D -- yes --> E[One AI call: subtopics, exercises, resources for up to 12 skills]
+  D -- no --> F[Generic task titles]
+  E --> G[Sort skills by weakness; assign two skills per day; split minutes by weakness]
+  F --> G
+  G --> H[Reserve last two days for revision and mock interview]
+  H --> I[(Save roadmap with topic plans)]
+  I --> J([Student ticks tasks as done])
+  J --> K{New quiz or completed interview?}
+  K -- yes --> L[Recompute weakness and days, reuse saved plans, no AI call; keep past days and completed tasks]
+  L --> I
+  K -- no --> J

@@ -1,0 +1,13 @@
+flowchart LR
+  A["Module calls gateway: task, prompts, Zod schema, fallback"] --> B{"Key and model set?"}
+  B -- no --> FB["Rule-based fallback, labelled with error code and message"]
+  B -- yes --> C{"Cached?"}
+  C -- yes --> OK["Validated model output, labelled AI"]
+  C -- no --> D["OpenRouter request with json_schema; untrusted text fenced"]
+  D --> E{"Provider error?"}
+  E -- "timeout / 5xx, first time" --> D
+  E -- "429, 402, 401/403, repeat" --> FB
+  E -- no --> G{"Valid against schema?"}
+  G -- yes --> OK
+  G -- "no, first time: send issues back" --> D
+  G -- "no, second time" --> FB
