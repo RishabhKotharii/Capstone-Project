@@ -3345,3 +3345,35 @@ html[data-theme='dark'] .surface-card .insight-line {
 html[data-theme='dark'] .fit-skill-grid .skill-pills span {
   color: #d8e3db;
 }
+/* Resume evaluation: two scores and readable skill groups. */
+.resume-evaluation-score > div {
+  display: grid;
+  gap: 2px;
+}
+.resume-evaluation-score strong {
+  color: #2f5a17;
+  font-size: 26px;
+}
+.resume-evaluation-caption,
+.resume-evaluation-list {
+  font-size: 12px;
+}
+.resume-evaluation-list p,
+.resume-evaluation-list ul {
+  color: #45534a;
+}
+.resume-evaluation-quote {
+  font-style: italic;
+  color: #5d6a61;
+}
+html[data-theme='dark'] .resume-evaluation-score strong {
+  color: #b8e08c;
+}
+html[data-theme='dark'] .resume-evaluation-list p,
+html[data-theme='dark'] .resume-evaluation-list ul,
+html[data-theme='dark'] .resume-evaluation-quote {
+  color: #c4d2c7;
+}
+html[data-theme='dark'] .resume-evaluation-list b {
+  color: #e3ebe5;
+}

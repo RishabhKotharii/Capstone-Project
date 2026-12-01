@@ -2,7 +2,8 @@ import { z } from 'zod';
 export const createJdSchema = z
   .object({
     company: z.string().trim().max(160).optional().default(''),
-    roleTitle: z.string().trim().max(160).optional().default('Untitled role'),
+    // Optional: when empty, the title is detected from the job description itself.
+    roleTitle: z.string().trim().max(160).optional().default(''),
     text: z.string().trim().max(100000).optional(),
   })
   .refine((v) => Boolean(v.text), 'Provide JD text or upload a PDF/DOCX');

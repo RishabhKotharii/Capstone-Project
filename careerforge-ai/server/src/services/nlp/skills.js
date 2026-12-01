@@ -48,3 +48,18 @@ export async function canonicalizeSkills(skills) {
     return cleaned;
   }
 }
+/** Map each label to its canonical taxonomy name (null when unknown); empty map if the service is down. */
+export async function canonicalMap(skills) {
+  const labels = [...new Set((skills || []).map((s) => String(s).trim()).filter(Boolean))];
+  if (!labels.length) return new Map();
+  try {
+    const j = await post('/canonicalize', { skills: labels.slice(0, 300) });
+    return new Map(
+      (Array.isArray(j.skills) ? j.skills : [])
+        .filter((x) => x && typeof x.input === 'string')
+        .map((x) => [x.input, typeof x.canonical === 'string' ? x.canonical : null]),
+    );
+  } catch {
+    return new Map();
+  }
+}

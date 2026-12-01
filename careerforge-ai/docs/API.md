@@ -15,7 +15,7 @@ AI-backed responses carry a provenance object (`ai`, or `analysis` on a JD, `tai
 
 - `GET /api/profile` — current saved profile or an empty profile.
 - `PUT /api/profile` — replaces personal, education, skills, projects, achievements, experience, interests, hobbies. Skills and project tech stacks are stored under canonical taxonomy names. Validation errors list `details.fields: [{path, message}]`.
-- `POST /api/jd` — _AI_ — JSON `{company,roleTitle,text}` or multipart `file` (PDF/DOCX, max 8 MB). Extracts required and nice-to-have skills, responsibilities, keywords, seniority, and a role summary.
+- `POST /api/jd` — _AI_ — JSON `{company?,roleTitle?,text}` or multipart `file` (PDF/DOCX, max 8 MB; a file takes precedence over `text`). Extracts required and nice-to-have skills, responsibilities, keywords, seniority, and a role summary. A blank `roleTitle` or `company` is read from the posting (by the model, or from lines such as `Role:` / `Company:`); a title that cannot be found becomes `Untitled role`, and a company is never guessed.
 - `GET /api/jd`, `GET /api/jd/:id`.
 - `PATCH /api/jd/:id` — `{company?,roleTitle?,mustHaveSkills?,niceToHaveSkills?}`; skills are mapped to canonical names.
 - `POST /api/jd/:id/reanalyze` — _AI_ — re-runs extraction, e.g. after AI was unavailable at upload.
@@ -26,7 +26,7 @@ AI-backed responses carry a provenance object (`ai`, or `analysis` on a JD, `tai
 - `POST /api/resume/generate` — `{jdId}`; profile-grounded resume. The AI rewrites the summary and bullets; lines adding numbers, job skills, or the employer name absent from the profile are discarded (`tailoring.rejectedLines`).
 - `GET /api/resume/for-jd/:jdId` — latest generated resume for the role, or `{resume:null}`.
 - `GET /api/resume/:id/pdf` — ATS-friendly PDF download.
-- `POST /api/resume/evaluate-upload` — multipart `jdId` and `file` (PDF, max 8 MB). Returns the keyword/section check plus an AI `review` (assessment, strengths, improvements, bullet rewrites). The upload and its text are never stored; the text is sent to OpenRouter for the review.
+- `POST /api/resume/evaluate-upload` — multipart `jdId` and `file` (PDF, max 8 MB). Matches each required JD skill at three levels in `skillMatches` (`how`: `exact` words; `alias`, the same skill under another taxonomy name such as "postgres" for PostgreSQL; `meaning`, reported by the AI with a quote that must appear in the resume, otherwise discarded). `matchScore` is the exact keyword match an ATS would see; `coverageScore` counts all three levels. Also returns detected sections, suggestions and an AI `review` (assessment, strengths, improvements, bullet rewrites). The upload and its text are never stored; the text is sent to OpenRouter for the review.
 
 ## Interview practice
 

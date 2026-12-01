@@ -183,24 +183,56 @@ export function ResumePage() {
               {evaluation && (
                 <div className="resume-evaluation-result" aria-live="polite">
                   <div className="resume-evaluation-score">
-                    <span className="card-kicker">JD SKILL MATCH</span>
-                    <strong>
-                      {evaluation.matchScore === null ? '—' : `${evaluation.matchScore}%`}
-                    </strong>
+                    <div>
+                      <span className="card-kicker">KEYWORD MATCH</span>
+                      <strong>
+                        {evaluation.matchScore === null ? '—' : `${evaluation.matchScore}%`}
+                      </strong>
+                    </div>
+                    {evaluation.coverageScore != null && (
+                      <div>
+                        <span className="card-kicker">SKILL COVERAGE</span>
+                        <strong>{evaluation.coverageScore}%</strong>
+                      </div>
+                    )}
                   </div>
                   <p className="resume-evaluation-caption">
-                    Matched {evaluation.matchedSkills.length} of {evaluation.requiredSkillCount}{' '}
-                    required skills.
+                    Keyword match: {evaluation.matchedSkills.length} of{' '}
+                    {evaluation.requiredSkillCount} required skills use the job description’s exact
+                    words. Skill coverage: {evaluation.skillMatches.length} of{' '}
+                    {evaluation.requiredSkillCount}, also counting other names for a skill and
+                    AI-verified wording.
                   </p>
-                  {evaluation.matchedSkills.length > 0 && (
+                  {[
+                    ['exact', 'Exact words'],
+                    ['alias', 'Same skill, another name'],
+                  ].map(([how, label]) => {
+                    const list = evaluation.skillMatches.filter((m) => m.how === how);
+                    return list.length ? (
+                      <div className="resume-evaluation-list" key={how}>
+                        <b>{label}</b>
+                        <p>{list.map((m) => m.skill).join(' · ')}</p>
+                      </div>
+                    ) : null;
+                  })}
+                  {evaluation.skillMatches.some((m) => m.how === 'meaning') && (
                     <div className="resume-evaluation-list">
-                      <b>Matched</b>
-                      <p>{evaluation.matchedSkills.join(' · ')}</p>
+                      <b>
+                        Same meaning, different words <AiBadge source="ai" />
+                      </b>
+                      {evaluation.skillMatches
+                        .filter((m) => m.how === 'meaning')
+                        .map((m) => (
+                          <p key={m.skill}>
+                            {m.skill}:{' '}
+                            <span className="resume-evaluation-quote">“{m.evidence}”</span>
+                          </p>
+                        ))}
                     </div>
                   )}
                   {evaluation.missingSkills.length > 0 && (
                     <div className="resume-evaluation-list">
-                      <b>Not found in extracted text</b>
+                      <b>Not found</b>
                       <p>{evaluation.missingSkills.join(' · ')}</p>
                     </div>
                   )}

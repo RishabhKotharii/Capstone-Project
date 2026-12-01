@@ -33,15 +33,20 @@ export function JdLibraryPage() {
   }, []);
   async function submit(e) {
     e.preventDefault();
-    setBusy(true);
     setError('');
     setNotice('');
+    if (!file && !text.trim()) {
+      setError('Paste the job description or attach a PDF or DOCX file.');
+      return;
+    }
+    setBusy(true);
     try {
       const form = new FormData();
       form.append('company', company);
       form.append('roleTitle', roleTitle);
+      // An attached file is the job description; pasted text is used only without a file.
       if (file) form.append('file', file);
-      if (text) form.append('text', text);
+      else form.append('text', text);
       const r = await api.post('/api/jd', form);
       const saved = r.data.jd;
       localStorage.setItem('careerforge-target', saved._id);
@@ -139,16 +144,15 @@ export function JdLibraryPage() {
           <h2>Start with the role</h2>
           <p className="muted">
             Paste the description or upload a PDF or DOCX. We’ll extract skills and key
-            responsibilities.
+            responsibilities, and read the role title and company from it if you leave them blank.
           </p>
           <div className="field-grid">
             <label>
-              Role title
+              Role title <span className="optional">Optional</span>
               <input
-                required
                 value={roleTitle}
                 onChange={(e) => setRoleTitle(e.target.value)}
-                placeholder="e.g. Junior Backend Engineer"
+                placeholder="Detected from the JD if left blank"
               />
             </label>
             <label>
@@ -156,15 +160,20 @@ export function JdLibraryPage() {
               <input
                 value={company}
                 onChange={(e) => setCompany(e.target.value)}
-                placeholder="Company name"
+                placeholder="Detected from the JD if left blank"
               />
             </label>
             <label className="span-two">
               Job description
               <textarea
-                value={text}
+                value={file ? '' : text}
                 onChange={(e) => setText(e.target.value)}
-                placeholder="Paste the job description here…"
+                disabled={Boolean(file)}
+                placeholder={
+                  file
+                    ? `Using the attached file: ${file.name}`
+                    : 'Paste the job description here, or attach a file below…'
+                }
                 rows={8}
               />
             </label>
@@ -177,6 +186,18 @@ export function JdLibraryPage() {
               onChange={(e) => setFile(e.target.files?.[0] || null)}
             />
             <span>{file ? `Attached: ${file.name}` : 'PDF or DOCX · max 8 MB'}</span>
+            {file && (
+              <button
+                type="button"
+                className="button secondary small"
+                onClick={() => {
+                  setFile(null);
+                  if (input.current) input.current.value = '';
+                }}
+              >
+                Remove file
+              </button>
+            )}
           </div>
           <button className="button primary full" disabled={busy}>
             {busy ? 'Analyzing with AI… this can take a minute' : 'Analyze and save role'}{' '}

@@ -13,6 +13,18 @@ import { parsedJdSchema } from './schema.js';
 const skillList = (max, description) =>
   z.array(z.string().trim().min(1).max(80)).max(max).describe(description);
 const jdAiSchema = z.object({
+  roleTitle: z
+    .string()
+    .max(160)
+    .describe('The job title exactly as the posting states it, or "" if it does not state one.')
+    .default(''),
+  company: z
+    .string()
+    .max(160)
+    .describe(
+      'The hiring company exactly as the posting names it, or "" if it is not named. Never guess.',
+    )
+    .default(''),
   roleSummary: z
     .string()
     .max(500)
@@ -40,8 +52,17 @@ const sentences = (text) =>
     .filter((s) => s.length > 30)
     .slice(0, 12);
 
+const TITLE_LABELS = 'job title|role|position|title|designation';
+const COMPANY_LABELS = 'company|organi[sz]ation|employer';
+// Labelled lines such as "Role: Data Analyst" or "Company - Acme" in the posting.
+const labelled = (text, labels) => {
+  const m = text.match(new RegExp(`^\\s*(?:${labels})\\s*[:\\-–]\\s*(.{2,120})$`, 'im'));
+  return m ? m[1].trim().replace(/[.,;]+$/, '') : '';
+};
 function ruleBasedParse(rawText, nlpSkills) {
   return {
+    roleTitle: labelled(rawText, TITLE_LABELS),
+    company: labelled(rawText, COMPANY_LABELS),
     roleSummary: '',
     mustHaveSkills: nlpSkills,
     niceToHaveSkills: [],
@@ -83,15 +104,20 @@ ${quote('job_description', rawText, 20000)}`,
     );
   }
   const parsed = parsedJdSchema.parse({ ...data, mustHaveSkills, niceToHaveSkills });
-  return { parsed, analysis: { ...ai, analyzedAt: new Date() } };
+  const detected = {
+    roleTitle: (data.roleTitle || '').trim() || labelled(rawText, TITLE_LABELS),
+    company: (data.company || '').trim() || labelled(rawText, COMPANY_LABELS),
+  };
+  return { parsed, detected, analysis: { ...ai, analyzedAt: new Date() } };
 }
 
 export async function createJd(userId, { company, roleTitle, rawText }) {
-  const { parsed, analysis } = await analyzeText(rawText, roleTitle);
+  const { parsed, detected, analysis } = await analyzeText(rawText, roleTitle);
+  // Values the student typed win; otherwise use what the posting itself states.
   return JobDescription.create({
     userId,
-    company,
-    roleTitle,
+    company: company || detected.company || '',
+    roleTitle: roleTitle || detected.roleTitle || 'Untitled role',
     rawText,
     parsed,
     analysis,
